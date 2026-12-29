@@ -40,7 +40,13 @@ jobs:
         run: date +%s >.cache/go/build/trim.txt
 
       - name: Run static analysis and tests in containers
-        run: make check
+        # This shell also reports a failure of "make" in front of the pipe.
+        shell: bash
+        run: make check 2>&1 | tee "${RUNNER_TEMP}/check.log"
+
+      - name: Show the result of each check on the summary page of the run
+        if: ${{ !cancelled() }}
+        run: tools/check-summary.sh "${RUNNER_TEMP}/check.log" >>"${GITHUB_STEP_SUMMARY}"
 
   mutation-check:
     name: Change each condition and run the tests
@@ -53,4 +59,16 @@ jobs:
           persist-credentials: false
 
       - name: Change one condition at a time and run the tests
-        run: make mutation-check
+        # This shell also reports a failure of "make" in front of the pipe.
+        shell: bash
+        run: make mutation-check 2>&1 | tee "${RUNNER_TEMP}/mutations.log"
+
+      - name: Show the conditions that no test checks on the summary page of the run
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## Shared Go code"
+            echo '```text'
+            grep -E 'LIVED|NOT COVERED|TIMED OUT|^Killed|^Test efficacy|^ERROR|below' "${RUNNER_TEMP}/mutations.log" || echo "No result. See the log."
+            echo '```'
+          } >>"${GITHUB_STEP_SUMMARY}"
