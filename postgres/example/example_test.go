@@ -26,6 +26,8 @@ var (
 	migrations embed.FS
 	//go:embed add_thing.sql
 	addThing embed.FS
+	//go:embed add_a.sql
+	addA string
 	//go:embed find_things.sql
 	findThings embed.FS
 )
@@ -199,8 +201,27 @@ func TestADroppedDatabaseGivesNoAnswer(t *testing.T) {
 	expect.NoError(t, database.Try(t.Context(), owner, "")) // An empty text changes nothing.
 	expect.NoError(t, database.Connect(t.Context(), owner, database.Name()))
 	expect.NoError(t, database.Drop(t.Context()))
-	if err := database.Run(t.Context(), owner, ""); err == nil {
-		t.Error("the database is still there")
+	// A refused connection counts as away, also with an answer of the server.
+	if err := database.Run(t.Context(), owner, ""); !postgres.IsAway(err) {
+		t.Errorf("the database is still there: %v", err)
+	}
+	if err := database.Try(t.Context(), owner, ""); err == nil {
+		t.Error("an attempt works without the database")
+	}
+}
+
+// An attempt that hides a fault makes each test of the rights useless.
+func TestAnAttemptGivesItsFaultAndKeepsNothing(t *testing.T) {
+	t.Parallel()
+	database := newDatabase(t)
+	_, sender := connect(t, database.Address(owner, database.Name()))
+	expect.NoError(t, database.Try(t.Context(), owner, addA))
+	if _, err := find(t.Context(), sender, "a"); !errors.Is(err, pgx.ErrNoRows) {
+		t.Errorf("the row stays: %v", err)
+	}
+	expect.NoError(t, database.Run(t.Context(), owner, addA))
+	if err := database.Try(t.Context(), owner, addA); err == nil {
+		t.Error("a second row with the same key gave no fault")
 	}
 }
 
@@ -224,6 +245,7 @@ func TestWrongParametersAreRefused(t *testing.T) {
 		{Function: "NewGuard", Parameter: "pause", Call: func() error { return second(postgres.NewGuard(0, postgres.IsAway)) }},
 		{Function: "NewGuard", Parameter: "isAway", Call: func() error { return second(postgres.NewGuard(time.Second, nil)) }},
 		{Function: "Ask", Parameter: "question", Call: func() error { return guard.Ask(t.Context(), nil) }},
+		{Function: "Try", Parameter: "role", Call: func() error { return new(postgrestest.Database).Try(t.Context(), "", "") }},
 		{Function: "Migrate", Parameter: "logger", Call: func() error { return postgres.Migrate(t.Context(), nil, "", files()) }},
 		{Function: "Migrate", Parameter: "files", Call: func() error { return postgres.Migrate(t.Context(), logger, "", nil) }},
 	})

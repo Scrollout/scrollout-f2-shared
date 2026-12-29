@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -77,13 +78,17 @@ func (d *Database) create(ctx context.Context, owner string) error {
 	for i := range names {
 		d.name = fmt.Sprintf("test_%03d", (int(first.Int64())+i)%names)
 		err := run(ctx, d.Address(superuser, superuser), strings.ReplaceAll(withName(createDatabase, d.name), "test_owner", owner))
-		fault, found := errors.AsType[*pgconn.PgError](err)
-		// The name is in use: 42P04, or 23505 if another test takes it at the same moment.
-		if !found || fault.Code != "42P04" && fault.Code != "23505" {
+		if !isInUse(err) {
 			return err
 		}
 	}
 	return errors.New("no name for a test database is free")
+}
+
+// isInUse knows the code of a name that is in use, and the one if another test takes it at the same moment.
+func isInUse(err error) bool {
+	fault, found := errors.AsType[*pgconn.PgError](err)
+	return found && slices.Contains([]string{"42P04", "23505"}, fault.Code)
 }
 
 // withName puts a name of the fixed list into the text. PostgreSQL accepts no parameter for the name of a database.

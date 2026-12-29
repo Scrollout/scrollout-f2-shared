@@ -25,7 +25,7 @@ func call(t *testing.T, client *http.Client, address string) int {
 
 func TestFiveFailuresStopTheCalls(t *testing.T) {
 	t.Parallel()
-	for status, wantCalls := range map[int]int64{http.StatusServiceUnavailable: 5, http.StatusNotFound: 8} {
+	for status, wantCalls := range map[int]int64{http.StatusInternalServerError: 5, http.StatusServiceUnavailable: 5, http.StatusNotFound: 8} {
 		var calls, traced atomic.Int64
 		provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_ = calls.Add(1)

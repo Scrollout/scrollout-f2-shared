@@ -3,4 +3,5 @@
 set -euo pipefail
 
 (cd checks && mkdir -p /cache/bin && go build -o /cache/bin/ tool)
-/cache/bin/gremlins unleash --config tools/mutations.yaml ./... | grep -vE '^ +(KILLED|not caught by)' || exit "${PIPESTATUS[0]}"
+# The progress goes the same way as the results. Otherwise, it can start in the middle of their lines.
+/cache/bin/gremlins unleash --config tools/mutations.yaml ./... 2>&1 | grep -vE '^ +(KILLED|not caught by)' || exit "${PIPESTATUS[0]}"

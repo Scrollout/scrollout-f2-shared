@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 )
@@ -20,6 +21,15 @@ func TestBackoffGrowsToItsLimit(t *testing.T) {
 	}
 }
 
+func TestTheLimitsOfBackoffArePermitted(t *testing.T) {
+	t.Parallel()
+	for _, backoff := range []Backoff{{First: time.Second, Max: time.Second}, {First: time.Second, Max: math.MaxInt64 / 2}} {
+		if wait := backoff.Next(); wait < 0 || wait > time.Second {
+			t.Errorf("%+v gives %v", backoff, wait)
+		}
+	}
+}
+
 func TestWaitEndsWithTheContext(t *testing.T) {
 	t.Parallel()
 	ctx, stop := context.WithCancel(t.Context())
@@ -27,7 +37,9 @@ func TestWaitEndsWithTheContext(t *testing.T) {
 	if err := Wait(ctx, time.Hour); !errors.Is(err, context.Canceled) {
 		t.Errorf("Wait = %v", err)
 	}
-	if err := Wait(t.Context(), time.Millisecond); err != nil {
-		t.Errorf("Wait = %v", err)
+	for _, duration := range []time.Duration{0, time.Millisecond} {
+		if err := Wait(t.Context(), duration); err != nil {
+			t.Errorf("Wait(%v) = %v", duration, err)
+		}
 	}
 }

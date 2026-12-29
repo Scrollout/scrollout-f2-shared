@@ -122,6 +122,14 @@ func TestTraceContinuesWithAnOwnSpan(t *testing.T) {
 	}
 }
 
+func TestOnlyALongStateIsDropped(t *testing.T) {
+	t.Parallel()
+	for size, want := range map[int]int{maxState: maxState, maxState + 1: 0} {
+		trace := TraceFromHeader(http.Header{"Traceparent": {knownParent}, "Tracestate": {"a=" + strings.Repeat("b", size-2)}})
+		expect.Equal(t, "length of the state", len(trace.state), want)
+	}
+}
+
 func TestObserveLogsTheAnswerWithoutTheQuery(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer

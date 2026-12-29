@@ -3,8 +3,8 @@ package expect_test
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,8 +13,8 @@ import (
 
 func TestMain(m *testing.M) {
 	expect.Program(m, func() {
-		slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", "example").Error("fault", "error", os.Getenv("TEXT"))
-		os.Exit(1)
+		_, _ = fmt.Println(os.Getenv("LINE"))
+		os.Exit(expect.Must(strconv.Atoi(os.Getenv("CODE"))))
 	})
 }
 
@@ -32,6 +32,9 @@ func (r *recorder) Errorf(format string, values ...any) {
 
 // Fatal ends the function, as the real one does.
 func (r *recorder) Fatal(values ...any) { r.Errorf("%s", fmt.Sprint(values...)); panic(r) }
+
+// Fatalf ends the function, as the real one does.
+func (r *recorder) Fatalf(format string, values ...any) { r.Errorf(format, values...); panic(r) }
 
 // faultsOf gives the faults that a helper reports.
 func faultsOf(t *testing.T, use func(testing.TB)) (faults []string) {
@@ -56,9 +59,10 @@ func TestEachHelperReportsAFault(t *testing.T) {
 			expect.RefuseAll(t, []expect.WrongCall{{Function: "F", Parameter: "p", Call: call}})
 		}
 	}
-	start := expect.Start{Settings: []string{"TEXT=a b"}, Service: "example", Faults: []string{"a", "b"}}
-	other, silent := start, start
-	other.Service, silent.Faults = "other", []string{"c"}
+	const line = `{"time":"2026-12-30T00:00:00Z","level":"ERROR","service":"example","error":"a b"}`
+	start := func(line, code string, faults ...string) func(testing.TB) {
+		return expect.Start{Settings: []string{"LINE=" + line, "CODE=" + code}, Service: "example", Faults: faults}.LogsItsFaults
+	}
 	for name, test := range map[string]struct {
 		use     func(testing.TB)
 		isFault bool
@@ -77,9 +81,14 @@ func TestEachHelperReportsAFault(t *testing.T) {
 			expect.KnownSenders(t, `{"level":"INFO"}`+"\n"+`{"level":"WARN","sourceAddress":"a"}`)
 		}, false},
 		"KnownSenders, no sender": {func(t testing.TB) { t.Helper(); expect.KnownSenders(t, `{"level":"ERROR"}`) }, true},
-		"Start":                   {start.LogsItsFaults, false},
-		"Start, other service":    {other.LogsItsFaults, true},
-		"Start, other fault":      {silent.LogsItsFaults, true},
+		"Start":                   {start(line, "1", "a", "b"), false},
+		"Start, other fault":      {start(line, "1", "a", "c"), true},
+		"Start, other service":    {start(strings.Replace(line, "example", "other", 1), "1"), true},
+		"Start, no error level":   {start(strings.Replace(line, "ERROR", "INFO", 1), "1"), true},
+		"Start, no time":          {start(strings.Replace(line, `"time"`, `"x"`, 1), "1"), true},
+		"Start, no JSON":          {start("panic: a", "1"), true},
+		"Start, exit code 0":      {start(line, "0", "a"), true},
+		"Start, exit code 2":      {start(line, "2", "a"), true},
 	} {
 		if faults := faultsOf(t, test.use); (len(faults) > 0) != test.isFault {
 			t.Errorf("%s: got the faults %q", name, strings.Join(faults, "; "))
