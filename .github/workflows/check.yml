@@ -1,0 +1,56 @@
+name: Static analysis and tests of the shared Go code
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Run all checks of "make check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository of the shared Go code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A new cache starts empty after each change of the Go packages, or of the Makefile with the Go version.
+      # So old packages never pile up in it.
+      - name: Restore the Go packages and the compiled code of an earlier run
+        id: go-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/go
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', 'go.mod', 'go.sum', 'checks/go.mod', 'checks/go.sum') }}
+
+      # Go deletes compiled code that is older than 5 days. Without this step, an old cache empties itself.
+      - name: Tell Go to keep the restored compiled code
+        if: ${{ steps.go-cache.outputs.cache-hit == 'true' }}
+        run: date +%s >.cache/go/build/trim.txt
+
+      - name: Run static analysis and tests in containers
+        run: make check
+
+  mutation-check:
+    name: Change each condition and run the tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository of the shared Go code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Change one condition at a time and run the tests
+        run: make mutation-check

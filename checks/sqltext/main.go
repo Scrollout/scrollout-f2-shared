@@ -1,0 +1,164 @@
+// Command sqltext finds SQL text in the files of all languages. A query belongs in a .sql file.
+// It reads the names of the files from its input: git ls-files | sqltext
+//
+// It has no list of statements to compare with. At each word that can start a statement, the grammar of PostgreSQL 18
+// tries to read one. So it needs no knowledge about the language of the file, and it finds SQL in comments too.
+package main
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+
+	pgquery "github.com/sqlc-dev/oliphant"
+	"github.com/sqlc-dev/oliphant/parser"
+)
+
+// firstWords are the words that can start a statement of PostgreSQL. ABORT and END are not in it: they are other words for
+// ROLLBACK and COMMIT, and many languages use them.
+var firstWords = regexp.MustCompile(`(?i)\b(?:alter|analyze|begin|call|checkpoint|close|cluster|comment|commit|copy|create|deallocate|` +
+	`declare|delete|discard|do|drop|execute|explain|fetch|grant|import|insert|listen|load|lock|merge|move|notify|prepare|reassign|` +
+	`refresh|reindex|release|reset|revoke|rollback|savepoint|security|select|set|show|start|table|truncate|unlisten|update|vacuum|` +
+	`values|with)\b`)
+
+// inserted are the values that a language puts into a text, e.g. ${name} or {{ .name }}.
+var inserted = regexp.MustCompile(`\$\{[^{}]*\}|\{\{[^{}]*\}\}|%[sdvq]`)
+
+// unescaped keeps the length, so each place stays the same.
+var unescaped = strings.NewReplacer(`\n`, "  ", `\r`, "  ", `\t`, "  ", `\"`, ` "`)
+
+// sentences are the statements that can also be a normal sentence, e.g. "show details", "close it" or "begin".
+var sentences = []string{
+	"CheckPoint", "ClosePortal", "Cluster", "Deallocate", "Discard", "Execute", "Fetch", "Listen", "Load", "Lock", "Notify", "Reindex", "Repack",
+	"Transaction", "Unlisten", "Vacuum", "VariableSet", "VariableShow",
+}
+
+const (
+	// longest is the longest statement that the check reads.
+	longest = 4000
+	// limits are the characters that can end a text in a file.
+	limits = "\"'`;\n)"
+)
+
+// finding is the start of a statement in a file.
+type finding struct {
+	line int
+	text string
+}
+
+func main() {
+	found, err := check(os.Stdin, os.Stderr)
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+	}
+	if err != nil || found > 0 {
+		os.Exit(1)
+	}
+}
+
+// check gives the number of places with SQL. A long statement can count more than once.
+func check(names io.Reader, report io.Writer) (int, error) {
+	found, files := 0, 0
+	lines := bufio.NewScanner(names)
+	for lines.Scan() {
+		content, err := os.ReadFile(lines.Text())
+		if err != nil {
+			return found, err
+		}
+		files++
+		for _, statement := range find(string(content)) {
+			found++
+			if _, err := fmt.Fprintf(report, "%s:%d: SQL text, write it in a .sql file: %.60q\n", lines.Text(), statement.line, statement.text); err != nil {
+				return found, err
+			}
+		}
+	}
+	if files == 0 {
+		return found, errors.New("no file to check")
+	}
+	return found, lines.Err()
+}
+
+func find(content string) []finding {
+	var all []finding
+	next := 0
+	content = unescaped.Replace(content)
+	for _, word := range firstWords.FindAllStringIndex(content, -1) {
+		if word[0] < next {
+			continue
+		}
+		length := statementLength(content[word[0]:], content[word[0]:word[1]])
+		if length > 0 {
+			next = word[0] + length
+			all = append(all, finding{1 + strings.Count(content[:word[0]], "\n"), content[word[0]:next]})
+		}
+	}
+	return all
+}
+
+// statementLength gives 0 if no statement starts here. It tries each place where the text can end, the nearest one first.
+func statementLength(content, word string) int {
+	content = content[:min(len(content), longest)]
+	for end := range len(content) + 1 {
+		if end < len(content) && !strings.Contains(limits, content[end:end+1]) {
+			continue
+		}
+		text := inserted.ReplaceAllString(content[:end], "x")
+		tree, err := pgquery.Parse(text)
+		if err == nil && isStatement(tree, word) {
+			return end
+		}
+		if err != nil && isWrongBeforeItsEnd(err, text) {
+			return 0
+		}
+	}
+	return 0
+}
+
+// isWrongBeforeItsEnd says that no longer text can be correct either. An open quotation can still end later.
+func isWrongBeforeItsEnd(err error, text string) bool {
+	fault, found := errors.AsType[*parser.Error](err)
+	if !found || fault.Cursorpos <= 0 || strings.Contains(fault.Message, "unterminated") {
+		return false
+	}
+	characters := []rune(text)
+	if fault.Cursorpos > len(characters) {
+		return false
+	}
+	// The last word can be incomplete.
+	return strings.ContainsAny(string(characters[fault.Cursorpos-1:]), " \n")
+}
+
+// isStatement leaves out normal sentences that are correct SQL too, e.g. "select a domain" or "show details".
+// In upper case, they count as SQL.
+func isStatement(tree *pgquery.ParseResult, word string) bool {
+	if len(tree.Stmts) == 0 {
+		return false
+	}
+	if word == strings.ToUpper(word) {
+		return true
+	}
+	if word = strings.ToLower(word); word == "table" || word == "values" {
+		return false
+	}
+	statement := tree.Stmts[0].Stmt
+	if query := statement.GetSelectStmt(); query != nil {
+		return isQuery(query)
+	}
+	_, kind, _ := strings.Cut(fmt.Sprintf("%T", statement.Node), "Node_")
+	return !slices.Contains(sentences, strings.TrimSuffix(kind, "Stmt"))
+}
+
+// isQuery says that the query reads a table, or that its first value is a call or a fixed value.
+func isQuery(query *pgquery.SelectStmt) bool {
+	if len(query.TargetList) == 0 {
+		return false
+	}
+	value := query.TargetList[0].GetResTarget().GetVal()
+	return len(query.FromClause) > 0 || value.GetFuncCall() != nil || value.GetAConst() != nil || value.GetTypeCast() != nil
+}

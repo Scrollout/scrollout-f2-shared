@@ -1,0 +1,39 @@
+q := "SELECT 1"
+q := "select f(1)"
+q := "select number, 'a' from t"
+const q = `SELECT number FROM revision WHERE id = $1`;
+await db.query(`select * from users where id = ${id}`)
+psql -c "DELETE FROM session"
+psql -c 'update t set a = 1'
+kubectl exec db -- psql -c "drop table x"
+  command: ["psql", "-c", "INSERT INTO t VALUES (1)"]
+  value: "{{ .prefix }} SELECT name FROM {{ .table }}"
+local q = "SELECT name FROM t WHERE a = 'b'"
+local q = 'SELECT name FROM t WHERE a = "b"'
+RUN echo "CREATE TABLE t (a int);" | psql
+CREATE UNLOGGED TABLE t (a int)
+create unique index i on t (a)
+q := "BEGIN;\n" + text
+q := text + "\nROLLBACK;"
+q := "COMMIT"
+q := "SET ROLE other"
+q := "SET LOCAL statement_timeout = 1"
+q := "LOCK TABLE revision"
+q := "TABLE revision"
+q := "VALUES (1)"
+q := "CALL f()"
+q := "VACUUM"
+q := "ANALYZE t"
+q := "COPY t FROM STDIN"
+q := "CHECKPOINT"
+q := "EXPLAIN SELECT 1"
+q := "ALTER SYSTEM SET work_mem = 1"
+q := "WITH t(n) AS (SELECT 1) TABLE t"
+q := "with a as (select 1) select * from a"
+q := "merge into t using s on true when matched then delete"
+q := "grant select on t to r"
+q := "truncate t"
+q := "DO $$ BEGIN NULL; END $$"
+q := "REASSIGN OWNED BY a TO b"
+q := "x; DROP TABLE x"
+// a comment with SELECT a FROM b

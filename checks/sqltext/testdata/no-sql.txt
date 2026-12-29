@@ -1,0 +1,23 @@
+"DELETE /domains/a.example": "GET, HEAD, PUT"
+label: "Select a domain"
+select {
+case <-ctx.Done():
+Create the domain, then delete it from the list.
+Update the settings with the values in use.
+-----BEGIN CERTIFICATE-----
+BEGIN:VCALENDAR
+if (method === "UPDATE") { show(details); }
+set -euo pipefail
+The table shows the last change of each domain.
+with the values in use
+local function start(task) return task end
+do echo "$name"; done
+await page.close();
+if x then return end
+Grant the role "admin" to the account.
+match := header.Values("If-Match")
+values (FR-029, FR-049)
+table "Form"
+id="select-try-another-way-form"
+<select aria-label="language">
+case "END":

@@ -1,0 +1,95 @@
+version: "2"
+
+run:
+  timeout: 5m
+  relative-path-mode: cfg
+
+linters:
+  default: none
+  enable:
+    - cyclop
+    - depguard
+    - errcheck
+    - exhaustive
+    - forbidigo
+    - funlen
+    - gosec
+    - govet
+    - ineffassign
+    - nilerr
+    - nilnil
+    - nolintlint
+    - staticcheck
+    - unused
+
+  settings:
+    cyclop:
+      max-complexity: 10
+
+    funlen:
+      lines: 60
+      # The rule counts lines only.
+      statements: -1
+
+    errcheck:
+      check-type-assertions: true
+      # By default, a list of functions needs no check, e.g. fmt.Fprintln.
+      disable-default-exclusions: true
+
+    exhaustive:
+      check: [switch, mapliteral]
+
+    govet:
+      enable-all: true
+      disable:
+        # Order of fields for memory only. It makes types harder to read.
+        - fieldalignment
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    staticcheck:
+      checks: ["all"]
+
+    depguard:
+      rules:
+        # Only these packages know the database.
+        database:
+          files:
+            - $all
+            - "!**/postgres/**"
+            - "!**/postgrestest/**"
+          deny:
+            - pkg: database/sql
+              desc: use the package postgres
+            - pkg: github.com/jackc/pgx
+              desc: use the package postgres
+            - pkg: github.com/pressly/goose
+              desc: use the package postgres
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        # Only the type Sender sends a query. checks/sqltext checks that SQL text is only in .sql files.
+        - pattern: \.(Exec|ExecContext|ExecParams|ExecPrepared|Query|QueryContext|QueryRow|QueryRowContext|Prepare|PrepareContext|Queue|SendBatch)$
+          pkg: ^(database/sql|github\.com/jackc/pgx/v5(/.*)?)$
+          msg: write the query in a .sql file, and use Sender
+        - pattern: \.database\.
+          msg: use Execute, One or Many
+
+  exclusions:
+    # The rules have no exception for generated code.
+    generated: disable
+    rules:
+      - path: ^postgres/sender\.go$
+        linters: [forbidigo]
+
+formatters:
+  enable: [gofmt]
+  exclusions:
+    generated: disable
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

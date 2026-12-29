@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# All checks of the Go code. tools/run.sh starts it in the Go container.
+set -euo pipefail
+
+step() { echo "== $*"; }
+
+step "checks: go.mod, golangci-lint, tests and build"
+cd checks
+go mod tidy -diff
+golangci-lint run ./...
+go test ./...
+mkdir -p /cache/bin
+go build -o /cache/bin/ tool
+/cache/bin/assertions ../tools/limits.tsv .
+cd ..
+
+step "SQL text is only in .sql files"
+find . -type f \( -name '*.go' -o -name '*.sh' -o -name '*.yml' -o -name '*.yaml' -o -name '*.md' -o -name Makefile \) \
+  -not -path './.git/*' -not -path './.cache/*' -not -path './checks/sqltext/testdata/*' | /cache/bin/sqltext
+
+step "go.mod is complete"
+go mod tidy -diff
+
+# The tests run at the same time as the other checks. Their output comes at the end.
+tests=$(mktemp)
+go test -race -count=1 ./... >"${tests}" 2>&1 &
+run=$!
+
+step "golangci-lint"
+golangci-lint run ./...
+
+step "each ignored value has _ ="
+go vet -vettool=/cache/bin/ignoredvalues ./...
+
+step "assertions: the average for each function, and each one"
+/cache/bin/assertions tools/limits.tsv .
+
+step "govulncheck"
+/cache/bin/govulncheck ./...
+
+step "tests"
+result=0
+wait "${run}" || result=$?
+cat "${tests}"
+((result == 0)) || exit "${result}"
+
+step "fuzz test of the trace header"
+go test -run '^$' -fuzz '^FuzzParseParent$' -fuzztime 5s ./platform

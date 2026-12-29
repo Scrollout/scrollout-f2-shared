@@ -1,0 +1,40 @@
+# Settings of Gremlins. It changes one condition of the code at a time and runs the tests.
+# If all of them still pass, no test checks that condition.
+unleash:
+  workers: 4
+  # Tests of other packages check a condition too.
+  cross-package: true
+  # Builds the tests once, not once for each change.
+  schemata: true
+  # A changed condition can make a program grow without end.
+  test-memory-limit: 2G
+  # Without an end of the tests, nobody knows if they check the condition.
+  fail-on: errored
+  threshold:
+    # The part of the changes that a test must see, in percent.
+    efficacy: 80
+
+# Only changes of conditions, because assertions are conditions.
+mutants:
+  arithmetic-base:
+    enabled: false
+  conditionals-boundary:
+    enabled: true
+  conditionals-negation:
+    enabled: true
+  increment-decrement:
+    enabled: false
+  invert-assignments:
+    enabled: false
+  invert-bitwise:
+    enabled: false
+  invert-bwassign:
+    enabled: false
+  invert-logical:
+    enabled: true
+  invert-loopctrl:
+    enabled: false
+  invert-negatives:
+    enabled: false
+  remove-self-assignments:
+    enabled: false
