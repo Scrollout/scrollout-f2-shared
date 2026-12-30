@@ -37,6 +37,12 @@ func TestFind(t *testing.T) {
 		"a public address":            {"http://172.32.0.1/", nil},
 		"a word with this end":        {"https://example.org/x.local", nil},
 		"a value of the program":      {"https://${host}/ and https://{{ .name }}", nil},
+		"a file of another one":       {"https://raw.githubusercontent.com/example/design/main/a.md", []string{"example/design"}},
+		"a file of a public one":      {"https://raw.githubusercontent.com/example/gateway/main/a.md", nil},
+		"the API for another one":     {"https://api.github.com/repos/example/design/issues", []string{"example/design"}},
+		"a mark after the name":       {"See https://wiki.corp. Or http://10.1.2.3, then", []string{"wiki.corp", "10.1.2.3"}},
+		"in Markdown":                 {"| https://wiki.internal| **https://build.lan:8443**", []string{"wiki.internal", "build.lan"}},
+		"another scheme":              {"postgres://user:x@db.internal:5432/x", []string{"db.internal"}},
 	} {
 		_ = t.Run(name, func(t *testing.T) {
 			t.Parallel()

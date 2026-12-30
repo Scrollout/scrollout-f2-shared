@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
-	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -89,7 +88,8 @@ func find(text string, public []string) []string {
 
 func privateRepositories(text string, public []string) []string {
 	var all []string
-	repository := regexp.MustCompile(`github\.com[/:]([a-z0-9-]+)/([a-z0-9._-]+)`)
+	// GitHub gives the files and the API of a repository from two other hosts.
+	repository := regexp.MustCompile(`(?:api\.github\.com/repos/|raw\.githubusercontent\.com/|github\.com[/:])([a-z0-9-]+)/([a-z0-9._-]+)`)
 	for _, match := range repository.FindAllStringSubmatch(text, -1) {
 		owner, name := match[1], strings.TrimSuffix(strings.TrimRight(match[2], "."), ".git")
 		isOwn := func(one string) bool { return strings.HasPrefix(strings.ToLower(one), owner+"/") }
@@ -103,12 +103,12 @@ func privateRepositories(text string, public []string) []string {
 
 func internalHosts(text string) []string {
 	var all []string
-	start := regexp.MustCompile(`https?://[^\s"'<>/\\` + "`" + `)]+`)
-	for _, match := range start.FindAllString(text, -1) {
-		// A value of a program is no address, e.g. https://${host}.
-		address, err := url.Parse(match)
-		if err == nil && isInternal(address.Hostname()) {
-			all = append(all, address.Hostname())
+	// Scheme, user and host (RFC 3986). A value of a program is no host, e.g. https://${host}.
+	address := regexp.MustCompile(`[a-z][a-z0-9+.-]*://(?:[^\s/@]*@)?(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+))`)
+	for _, match := range address.FindAllStringSubmatch(text, -1) {
+		// A sentence can end after the host.
+		if host := strings.TrimRight(match[1]+match[2], "."); isInternal(host) {
+			all = append(all, host)
 		}
 	}
 	return all

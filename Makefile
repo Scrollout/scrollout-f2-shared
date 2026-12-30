@@ -27,7 +27,7 @@ check-shell:
 	@echo "== ShellCheck"
 	@docker run --rm -v $(CURDIR):/mnt:ro $(SHELLCHECK_IMAGE) --enable=all tools/*.sh
 
-# The rules are in .sqlfluff. It reads the syntax of PostgreSQL 18, also in the functions.
+# The rules are in .sqlfluff. It reads the syntax of PostgreSQL 18, but no text between $$, see there.
 # "== " starts a step in the log, so the name of a file must not have it.
 check-sql:
 	@echo "== SQLFluff"
