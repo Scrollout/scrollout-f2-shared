@@ -8,18 +8,6 @@ import (
 	"strings"
 )
 
-// Functions outside the module without a side effect. Each other one is reported, so a new one needs a look first.
-var (
-	purePackages  = []string{"cmp", "errors", "math", "strconv", "strings", "unicode", "unicode/utf8"}
-	pureFunctions = []string{
-		"bytes.Trim",
-		"(*net/http.Cookie).Valid", "(*regexp.Regexp).MatchString", "(time.Time).IsZero",
-		"k8s.io/apimachinery/pkg/util/validation.IsDNS1123Label", "k8s.io/apimachinery/pkg/util/validation.IsDNS1123Subdomain",
-		"net/http.StatusText", "slices.Contains", "slices.ContainsFunc", "slices.Equal", "slices.IsSorted",
-	}
-	pureBuiltins = []string{"cap", "len", "max", "min"}
-)
-
 // sideEffect gives the first part of an expression that can change something, or nothing.
 func (m module) sideEffect(in function, part ast.Node) string {
 	for node := range ast.Preorder(part) {
@@ -59,6 +47,8 @@ func (m module) isPureCall(in function, call *ast.CallExpr) bool {
 		// The caller also looks at each part of a literal.
 		return true
 	}
+	// Functions outside the module without a side effect. Each other one is reported, so a new one needs a look first.
+	pureBuiltins := []string{"cap", "len", "max", "min"}
 	if name, isName := ast.Unparen(call.Fun).(*ast.Ident); isName && in.types.Types[call.Fun].IsBuiltin() {
 		return slices.Contains(pureBuiltins, name.Name)
 	}
@@ -67,6 +57,13 @@ func (m module) isPureCall(in function, call *ast.CallExpr) bool {
 		return m.isPure(name, called)
 	}
 	from, short, _ := strings.CutLast(name, ".")
+	purePackages := []string{"cmp", "errors", "math", "strconv", "strings", "unicode", "unicode/utf8"}
+	pureFunctions := []string{
+		"bytes.Trim",
+		"(*net/http.Cookie).Valid", "(*regexp.Regexp).MatchString", "(time.Time).IsZero",
+		"k8s.io/apimachinery/pkg/util/validation.IsDNS1123Label", "k8s.io/apimachinery/pkg/util/validation.IsDNS1123Subdomain",
+		"net/http.StatusText", "slices.Contains", "slices.ContainsFunc", "slices.Equal", "slices.IsSorted",
+	}
 	return slices.Contains(pureFunctions, name) || short != "" && slices.Contains(purePackages, from)
 }
 

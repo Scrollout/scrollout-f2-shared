@@ -20,6 +20,11 @@ step "SQL text is only in .sql files"
 # All files, except the .sql files and the examples of the check itself.
 find . -type f -not -name '*.sql' -not -path './.git' -not -path './.git/*' -not -path './.cache/*' -not -path './checks/sqltext/testdata/*' | /cache/bin/sqltext
 
+step "each link is public"
+# All files, except the examples of the check itself.
+find . -type f -not -path './.git' -not -path './.git/*' -not -path './.cache/*' -not -path './checks/privatelinks/main_test.go' | \
+  /cache/bin/privatelinks Scrollout/scrollout-f2-gateway Scrollout/scrollout-f2-shared
+
 step "go.mod is complete"
 go mod tidy -diff
 

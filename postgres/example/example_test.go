@@ -36,7 +36,9 @@ var (
 // owner is a role of roles.sql in tools/.
 const owner = "example-owner"
 
-var rule = postgres.Rule{IsValid: func(value any) bool { text, isText := value.(string); return isText && text != "" }, Text: "set a text"}
+func rule() postgres.Rule {
+	return postgres.Rule{IsValid: func(value any) bool { text, isText := value.(string); return isText && text != "" }, Text: "set a text"}
+}
 
 func files() fs.FS { return expect.Must(fs.Sub(migrations, "migrations")) }
 
@@ -49,7 +51,7 @@ func connect(t *testing.T, address string) (*pgxpool.Pool, *postgres.Sender) {
 	t.Helper()
 	pool := expect.Must(pgxpool.New(t.Context(), address))
 	t.Cleanup(pool.Close)
-	return pool, expect.Must(postgres.NewSender(pool, rule))
+	return pool, expect.Must(postgres.NewSender(pool, rule()))
 }
 
 func find(ctx context.Context, s *postgres.Sender, name string) (string, error) {
@@ -234,9 +236,9 @@ func TestWrongParametersAreRefused(t *testing.T) {
 	guard := expect.Must(postgres.NewGuard(time.Second, postgres.IsAway))
 	second := func(_ any, err error) error { return err }
 	expect.RefuseAll(t, []expect.WrongCall{
-		{Function: "NewSender", Parameter: "pool", Call: func() error { return second(postgres.NewSender(nil, rule)) }},
+		{Function: "NewSender", Parameter: "pool", Call: func() error { return second(postgres.NewSender(nil, rule())) }},
 		{Function: "NewSender", Parameter: "IsValid", Call: func() error { return second(postgres.NewSender(pool, postgres.Rule{Text: "a"})) }},
-		{Function: "NewSender", Parameter: "Text", Call: func() error { return second(postgres.NewSender(pool, postgres.Rule{IsValid: rule.IsValid})) }},
+		{Function: "NewSender", Parameter: "Text", Call: func() error { return second(postgres.NewSender(pool, postgres.Rule{IsValid: rule().IsValid})) }},
 		{Function: "WithTx", Parameter: "tx", Call: func() error { _ = sender.WithTx(nil); return nil }},
 		{Function: "Execute", Parameter: "name", Call: func() error { return second(sender.Execute(t.Context(), addThing, postgres.Values{"name": ""})) }},
 		{Function: "One", Parameter: "name", Call: func() error { return second(find(t.Context(), sender, "")) }},

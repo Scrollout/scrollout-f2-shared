@@ -19,32 +19,6 @@ import (
 	"github.com/sqlc-dev/oliphant/parser"
 )
 
-// firstWords are the words that can start a statement of PostgreSQL. ABORT and END are not in it: they are other words for
-// ROLLBACK and COMMIT, and many languages use them.
-var firstWords = regexp.MustCompile(`(?i)\b(?:alter|analyze|begin|call|checkpoint|close|cluster|comment|commit|copy|create|deallocate|` +
-	`declare|delete|discard|do|drop|execute|explain|fetch|grant|import|insert|listen|load|lock|merge|move|notify|prepare|reassign|` +
-	`refresh|reindex|release|reset|revoke|rollback|savepoint|security|select|set|show|start|table|truncate|unlisten|update|vacuum|` +
-	`values|with)\b`)
-
-// inserted are the values that a language puts into a text, e.g. ${name} or {{ .name }}.
-var inserted = regexp.MustCompile(`\$\{[^{}]*\}|\{\{[^{}]*\}\}|%[sdvq]`)
-
-// unescaped keeps the length, so each place stays the same.
-var unescaped = strings.NewReplacer(`\n`, "  ", `\r`, "  ", `\t`, "  ", `\"`, ` "`)
-
-// sentences are the statements that can also be a normal sentence, e.g. "show details", "close it" or "begin".
-var sentences = []string{
-	"CheckPoint", "ClosePortal", "Cluster", "Deallocate", "Discard", "Execute", "Fetch", "Listen", "Load", "Lock", "Notify", "Reindex", "Repack",
-	"Transaction", "Unlisten", "Vacuum", "VariableSet", "VariableShow",
-}
-
-const (
-	// longest is the longest statement that the check reads.
-	longest = 4000
-	// limits are the characters that can end a text in a file.
-	limits = "\"'`;\n)"
-)
-
 // finding is the start of a statement in a file.
 type finding struct {
 	line int
@@ -87,12 +61,22 @@ func check(names io.Reader, report io.Writer) (int, error) {
 func find(content string) []finding {
 	var all []finding
 	next := 0
+	// unescaped keeps the length, so each place stays the same.
+	unescaped := strings.NewReplacer(`\n`, "  ", `\r`, "  ", `\t`, "  ", `\"`, ` "`)
 	content = unescaped.Replace(content)
+	// firstWords are the words that can start a statement of PostgreSQL. ABORT and END are not in it: they are other words for
+	// ROLLBACK and COMMIT, and many languages use them.
+	firstWords := regexp.MustCompile(`(?i)\b(?:alter|analyze|begin|call|checkpoint|close|cluster|comment|commit|copy|create|deallocate|` +
+		`declare|delete|discard|do|drop|execute|explain|fetch|grant|import|insert|listen|load|lock|merge|move|notify|prepare|reassign|` +
+		`refresh|reindex|release|reset|revoke|rollback|savepoint|security|select|set|show|start|table|truncate|unlisten|update|vacuum|` +
+		`values|with)\b`)
+	// inserted are the values that a language puts into a text, e.g. ${name} or {{ .name }}.
+	inserted := regexp.MustCompile(`\$\{[^{}]*\}|\{\{[^{}]*\}\}|%[sdvq]`)
 	for _, word := range firstWords.FindAllStringIndex(content, -1) {
 		if word[0] < next {
 			continue
 		}
-		length := statementLength(content[word[0]:], content[word[0]:word[1]])
+		length := statementLength(content[word[0]:], content[word[0]:word[1]], inserted)
 		if length > 0 {
 			next = word[0] + length
 			all = append(all, finding{1 + strings.Count(content[:word[0]], "\n"), content[word[0]:next]})
@@ -102,8 +86,12 @@ func find(content string) []finding {
 }
 
 // statementLength gives 0 if no statement starts here. It tries each place where the text can end, the nearest one first.
-func statementLength(content, word string) int {
+func statementLength(content, word string, inserted *regexp.Regexp) int {
+	// longest is the longest statement that the check reads.
+	const longest = 4000
 	content = content[:min(len(content), longest)]
+	// limits are the characters that can end a text in a file.
+	const limits = "\"'`;\n)"
 	for end := range len(content) + 1 {
 		if end < len(content) && !strings.Contains(limits, content[end:end+1]) {
 			continue
@@ -151,6 +139,11 @@ func isStatement(tree *pgquery.ParseResult, word string) bool {
 		return isQuery(query)
 	}
 	_, kind, _ := strings.Cut(fmt.Sprintf("%T", statement.GetNode()), "Node_")
+	// sentences are the statements that can also be a normal sentence, e.g. "show details", "close it" or "begin".
+	sentences := []string{
+		"CheckPoint", "ClosePortal", "Cluster", "Deallocate", "Discard", "Execute", "Fetch", "Listen", "Load", "Lock", "Notify", "Reindex", "Repack",
+		"Transaction", "Unlisten", "Vacuum", "VariableSet", "VariableShow",
+	}
 	return !slices.Contains(sentences, strings.TrimSuffix(kind, "Stmt"))
 }
 

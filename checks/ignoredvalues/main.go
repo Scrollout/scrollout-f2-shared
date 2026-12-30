@@ -11,15 +11,17 @@ import (
 	"golang.org/x/tools/go/analysis/unitchecker"
 )
 
-var analyzer = &analysis.Analyzer{
-	Name: "ignoredvalues",
-	Doc:  "finds each call whose result is ignored without _ =",
-	Run:  run,
-	// No other check needs a result.
-	ResultType: reflect.TypeFor[struct{}](),
+func analyzer() *analysis.Analyzer {
+	return &analysis.Analyzer{
+		Name: "ignoredvalues",
+		Doc:  "finds each call whose result is ignored without _ =",
+		Run:  run,
+		// No other check needs a result.
+		ResultType: reflect.TypeFor[struct{}](),
+	}
 }
 
-func main() { unitchecker.Main(analyzer) }
+func main() { unitchecker.Main(analyzer()) }
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {

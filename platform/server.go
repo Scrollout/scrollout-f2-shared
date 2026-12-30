@@ -8,17 +8,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime/debug"
 	"sync/atomic"
 	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/assert"
-)
-
-const (
-	// A stopping service still answers this long, until each caller knows that it is not ready.
-	drainTime = 2 * time.Second
-	// Kubernetes ends the process 30 s after the first signal.
-	stopTime = 20 * time.Second
 )
 
 // Service runs HTTP servers and work in the background until its context ends.
@@ -36,6 +30,8 @@ func NewService(logger *slog.Logger, healthAddress string) (*Service, error) {
 	if err := errors.Join(assert.Present("logger", logger), assert.ListenAddress("healthAddress", healthAddress)); err != nil {
 		return nil, err
 	}
+	// A stopping service still answers this long, until each caller knows that it is not ready.
+	const drainTime = 2 * time.Second
 	s := &Service{logger: logger, drain: drainTime}
 	health := http.NewServeMux()
 	health.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -118,7 +114,7 @@ func (s *Service) Run(ctx context.Context) error {
 		go func() { results <- ignoreClosed(server.Serve(listeners[i])) }()
 	}
 	for _, task := range s.tasks {
-		go func() { results <- task(work) }()
+		go func() { results <- s.runSafely(work, task) }()
 	}
 	s.logger.InfoContext(ctx, "service started")
 
@@ -136,6 +132,8 @@ func (s *Service) Run(ctx context.Context) error {
 		}
 	}
 
+	// Kubernetes ends the process 30 s after the first signal.
+	const stopTime = 20 * time.Second
 	limit, cancel := context.WithTimeout(work, stopTime)
 	defer cancel()
 	for _, server := range s.servers {
@@ -143,6 +141,18 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	stopWork()
 	return errors.Join(fault, collect(results, open, stopTime))
+}
+
+// runSafely is the recovery after a failed assertion in a task: it gives an error, so the service stops in order, and the platform
+// starts it again.
+func (s *Service) runSafely(ctx context.Context, task func(ctx context.Context) error) (err error) {
+	defer func() {
+		if fault := recover(); fault != nil {
+			s.logger.ErrorContext(ctx, "unexpected fault", slog.String("fault", fmt.Sprint(fault)), slog.String("stack", string(debug.Stack())))
+			err = fmt.Errorf("unexpected fault in a task: %v", fault)
+		}
+	}()
+	return task(ctx)
 }
 
 // listen opens all ports first, so a used port is a fault at the start.

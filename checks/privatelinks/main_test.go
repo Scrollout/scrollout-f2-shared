@@ -1,0 +1,82 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestFind(t *testing.T) {
+	t.Parallel()
+	public := []string{"example/gateway", "example/shared"}
+	for name, test := range map[string]struct {
+		text string
+		want []string
+	}{
+		"a public repository":         {"https://github.com/example/gateway/issues", nil},
+		"with .git":                   {"git@github.com:example/shared.git", nil},
+		"at the end of a sentence":    {"See github.com/Example/Shared.", nil},
+		"a module in a folder":        {"github.com/example/shared/checks v0.1.4", nil},
+		"another repository":          {"https://github.com/example/design", []string{"example/design"}},
+		"another one with git":        {"git@github.com:example/design.git", []string{"example/design"}},
+		"a name that starts the same": {"github.com/example/gateway-plans", []string{"example/gateway-plans"}},
+		"another owner":               {"https://github.com/other/design", nil},
+		"a part of another name":      {"github.com/my-example/design", nil},
+		"a public host":               {"https://www.ietf.org/rfc/rfc9457.html", nil},
+		"a host for documentation":    {"http://192.0.2.7:8081 and https://login.example", nil},
+		"this computer":               {"http://127.0.0.1:8081 and http://[::1]/", nil},
+		"a service of the cluster":    {"http://config-read and https://x.f2.svc", nil},
+		"an internal name":            {"see https://wiki.corp.internal/page", []string{"wiki.corp.internal"}},
+		"upper case":                  {"HTTPS://Wiki.LAN:8443", []string{"wiki.lan"}},
+		"with a user":                 {"https://me@build.local/x", []string{"build.local"}},
+		"a private address":           {"http://10.1.2.3:80/ http://172.20.0.1 http://192.168.1.1", []string{"10.1.2.3", "172.20.0.1", "192.168.1.1"}},
+		"a private address of IPv6":   {"http://[fd00::1]:80/", []string{"fd00::1"}},
+		"a public address":            {"http://172.32.0.1/", nil},
+		"a word with this end":        {"https://example.org/x.local", nil},
+		"a value of the program":      {"https://${host}/ and https://{{ .name }}", nil},
+	} {
+		_ = t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := find(test.text, public); !slices.Equal(got, test.want) {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestReport(t *testing.T) {
+	t.Parallel()
+	file := filepath.Join(t.TempDir(), "a.txt")
+	if err := os.WriteFile(file, []byte("one\nhttp://10.1.2.3/\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	report := &bytes.Buffer{}
+	found, err := check(strings.NewReader(file+"\n"), report, []string{"example/gateway"})
+	if err != nil || found != 1 {
+		t.Errorf("found %d, error %v", found, err)
+	}
+	if want := file + ":2: "; !strings.HasPrefix(report.String(), want) {
+		t.Errorf("got %q, want %q at the start", report, want)
+	}
+}
+
+// A wrong list must not look like a good result.
+func TestWrongInput(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		files  string
+		public []string
+	}{
+		"no file":       {"", []string{"example/gateway"}},
+		"absent file":   {"absent.txt\n", []string{"example/gateway"}},
+		"no repository": {"main.go\n", nil},
+		"no owner":      {"main.go\n", []string{"gateway"}},
+	} {
+		if _, err := check(strings.NewReader(test.files), &bytes.Buffer{}, test.public); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

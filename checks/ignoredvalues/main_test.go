@@ -8,5 +8,5 @@ import (
 
 func TestIgnoredValues(t *testing.T) {
 	t.Parallel()
-	_ = analysistest.Run(t, analysistest.TestData(), analyzer, "example")
+	_ = analysistest.Run(t, analysistest.TestData(), analyzer(), "example")
 }

@@ -15,9 +15,6 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// mark is the comment of a function that is an assertion.
-const mark = "//assertions:check"
-
 // function is one declared function with the types of its package.
 type function struct {
 	declaration *ast.FuncDecl
@@ -103,6 +100,8 @@ func (m module) isAssertion(name string) bool {
 }
 
 func isMarked(declaration *ast.FuncDecl) bool {
+	// mark is the comment of a function that is an assertion.
+	const mark = "//assertions:check"
 	return declaration.Doc != nil && slices.ContainsFunc(declaration.Doc.List, func(line *ast.Comment) bool { return line.Text == mark })
 }
 

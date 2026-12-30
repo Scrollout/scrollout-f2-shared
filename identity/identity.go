@@ -17,8 +17,6 @@ type transport struct {
 	circuit *gobreaker.CircuitBreaker[*http.Response]
 }
 
-var errServerFault = errors.New("fault of the server")
-
 // NewTransport gives the calls of one client their own circuit breaker, and passes the trace on.
 func NewTransport() http.RoundTripper {
 	//nolint:bodyclose // The caller closes the body of each answer.
@@ -31,6 +29,7 @@ func NewTransport() http.RoundTripper {
 }
 
 func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
+	errServerFault := errors.New("fault of the server")
 	response, err := t.circuit.Execute(func() (*http.Response, error) {
 		response, err := http.DefaultTransport.RoundTrip(platform.PassTrace(r))
 		if err == nil && response.StatusCode >= http.StatusInternalServerError {

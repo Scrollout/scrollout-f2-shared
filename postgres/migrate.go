@@ -19,7 +19,6 @@ import (
 
 const (
 	connectTries = 30
-	connectTime  = 5 * time.Second
 )
 
 // Migrate changes the tables to the newest version of the files. PostgreSQL can still be starting, so it waits for it.
@@ -61,6 +60,7 @@ func change(ctx context.Context, logger *slog.Logger, database *sql.DB, files fs
 
 func waitForDatabase(ctx context.Context, logger *slog.Logger, ping func(context.Context) error) error {
 	backoff := wait.Backoff{First: time.Second, Max: 10 * time.Second}
+	const connectTime = 5 * time.Second
 	for try := 1; ; try++ {
 		limited, cancel := context.WithTimeout(ctx, connectTime)
 		err := ping(limited)

@@ -1,0 +1,10 @@
+      LIVED CONDITIONALS_NEGATION at internal/a/a.go:10:7 [internal/a/a.go:F:CONDITIONALS_NEGATION#1]
+      LIVED CONDITIONALS_BOUNDARY at internal/a/a.go:12:9
+ NOT COVERED INVERT_LOGICAL at b.go:3:11 [b.go:G:INVERT_LOGICAL#1]
+      LIVED OTHER_CHANGE at b.go:4:1
+ RUN TIMED OUT CONDITIONALS_NEGATION at b.go:45:11 [b.go:G:CONDITIONALS_NEGATION#3]
+ TIMED OUT CONDITIONALS_NEGATION at b.go:46:11
+
+Mutation testing completed in 12 seconds
+Killed: 16, Lived: 3, Not covered: 1
+Test efficacy: 84.21% (16/19)

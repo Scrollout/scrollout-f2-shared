@@ -34,10 +34,6 @@ var prepareSchema string
 
 const superuser = "postgres"
 
-// owners are the logins that can own a test database: one for each service with a database, and the one of the example.
-// A new service needs its login here.
-var owners = []string{"admin-ui-migrate", "config-migrate", "example-owner"}
-
 // Database is the database of one test.
 type Database struct {
 	server url.URL
@@ -50,6 +46,9 @@ func New(t testing.TB, owner string, migrations fs.FS) *Database {
 	t.Helper()
 	address := os.Getenv("F2_TEST_POSTGRES")
 	server, err := url.Parse(address)
+	// owners are the logins that can own a test database: one for each service with a database, and the one of the example.
+	// A new service needs its login here.
+	owners := []string{"admin-ui-migrate", "config-migrate", "example-owner"}
 	if err = errors.Join(err,
 		assert.Text("F2_TEST_POSTGRES", address),
 		assert.Parameter("owner", slices.Contains(owners, owner), "set a login of the fixed list"),

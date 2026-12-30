@@ -65,4 +65,4 @@ jobs:
 
       - name: Show the conditions that no test checks on the summary page of the run
         if: ${{ !cancelled() }}
-        run: tools/mutation-summary.sh "Shared Go code" "${RUNNER_TEMP}/mutations.log" >>"${GITHUB_STEP_SUMMARY}"
+        run: .cache/go/bin/mutationsummary "Shared Go code" <"${RUNNER_TEMP}/mutations.log" >>"${GITHUB_STEP_SUMMARY}"
