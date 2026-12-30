@@ -53,6 +53,7 @@ func TestTheLogLevelHasADefault(t *testing.T) {
 
 func TestPortIsANumberOfTheEnvironment(t *testing.T) {
 	t.Parallel()
+	//nolint:gocritic // mapKey: the space is the fault that the test needs.
 	for value, want := range map[string]string{"8080": ":8080", "1": ":1", "65535": ":65535", "": "", "0": "", "65536": "", "-1": "", "http": "", "8080 ": "", "+80": ""} {
 		config := NewConfig(func(string) (string, bool) { return value, true })
 		got, err := config.Port("F2_PORT"), config.Err()
@@ -165,9 +166,9 @@ func TestObserveLogsTheAnswerWithoutTheQuery(t *testing.T) {
 func freeAddress(t *testing.T) string { t.Helper(); return "127.0.0.1:" + expect.FreePort(t) }
 
 // status returns 0 if nothing answers.
-func status(t *testing.T, url string) int {
+func status(ctx context.Context, t *testing.T, url string) int {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,8 +185,8 @@ func waitForStatus(t *testing.T, url string, want int) {
 	t.Helper()
 	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
 	defer stop()
-	if err := wait.Until(ctx, wait.Backoff{First: 10 * time.Millisecond, Max: 100 * time.Millisecond}, func(context.Context) error {
-		if got := status(t, url); got != want {
+	if err := wait.Until(ctx, wait.Backoff{First: 10 * time.Millisecond, Max: 100 * time.Millisecond}, func(ctx context.Context) error {
+		if got := status(ctx, t, url); got != want {
 			return fmt.Errorf("status %d", got)
 		}
 		return nil
@@ -220,11 +221,11 @@ func TestServiceStopsInOrder(t *testing.T) {
 	waitForStatus(t, "http://"+health+"/readyz", http.StatusOK)
 
 	answer := make(chan int, 1)
-	go func() { answer <- status(t, "http://"+api) }()
+	go func() { answer <- status(t.Context(), t, "http://"+api) }()
 	<-started
 	stop()
 	waitForStatus(t, "http://"+health+"/readyz", http.StatusServiceUnavailable)
-	if got := status(t, "http://"+health+"/healthz"); got != http.StatusOK {
+	if got := status(t.Context(), t, "http://"+health+"/healthz"); got != http.StatusOK {
 		t.Errorf("a stopping service is not healthy: %d", got)
 	}
 	close(finish)
@@ -234,7 +235,7 @@ func TestServiceStopsInOrder(t *testing.T) {
 	if err := <-ended; err != nil || !taskEnded {
 		t.Errorf("Run = %v, task ended = %v", err, taskEnded)
 	}
-	if got := status(t, "http://"+health+"/healthz"); got != 0 {
+	if got := status(t.Context(), t, "http://"+health+"/healthz"); got != 0 {
 		t.Errorf("the port is still open: %d", got)
 	}
 }
@@ -326,7 +327,8 @@ func TestAFaultAfterTheStartEndsTheConnection(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
 	defer func() {
-		if fault := recover(); fault != http.ErrAbortHandler {
+		fault := recover()
+		if err, isError := fault.(error); !isError || !errors.Is(err, http.ErrAbortHandler) {
 			t.Errorf("fault = %v", fault)
 		}
 		if !strings.Contains(out.String(), `"fault":"cause"`) {

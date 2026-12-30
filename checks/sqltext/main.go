@@ -137,7 +137,7 @@ func isWrongBeforeItsEnd(err error, text string) bool {
 // isStatement leaves out normal sentences that are correct SQL too, e.g. "select a domain" or "show details".
 // In upper case, they count as SQL.
 func isStatement(tree *pgquery.ParseResult, word string) bool {
-	if len(tree.Stmts) == 0 {
+	if len(tree.GetStmts()) == 0 {
 		return false
 	}
 	if word == strings.ToUpper(word) {
@@ -146,19 +146,19 @@ func isStatement(tree *pgquery.ParseResult, word string) bool {
 	if word = strings.ToLower(word); word == "table" || word == "values" {
 		return false
 	}
-	statement := tree.Stmts[0].Stmt
+	statement := tree.GetStmts()[0].GetStmt()
 	if query := statement.GetSelectStmt(); query != nil {
 		return isQuery(query)
 	}
-	_, kind, _ := strings.Cut(fmt.Sprintf("%T", statement.Node), "Node_")
+	_, kind, _ := strings.Cut(fmt.Sprintf("%T", statement.GetNode()), "Node_")
 	return !slices.Contains(sentences, strings.TrimSuffix(kind, "Stmt"))
 }
 
 // isQuery says that the query reads a table, or that its first value is a call or a fixed value.
 func isQuery(query *pgquery.SelectStmt) bool {
-	if len(query.TargetList) == 0 {
+	if len(query.GetTargetList()) == 0 {
 		return false
 	}
-	value := query.TargetList[0].GetResTarget().GetVal()
-	return len(query.FromClause) > 0 || value.GetFuncCall() != nil || value.GetAConst() != nil || value.GetTypeCast() != nil
+	value := query.GetTargetList()[0].GetResTarget().GetVal()
+	return len(query.GetFromClause()) > 0 || value.GetFuncCall() != nil || value.GetAConst() != nil || value.GetTypeCast() != nil
 }

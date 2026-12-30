@@ -49,6 +49,7 @@ func Observe(logger *slog.Logger, sender func(*http.Request) string, next http.H
 	if err := errors.Join(assert.Present("logger", logger), assert.Present("sender", sender), assert.Present("next", next), assert.Present("fail", fail)); err != nil {
 		return nil, err
 	}
+	//nolint:contextcheck // The handler can add the person to the request, so the log reads the context of the request again.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		r = r.WithContext(WithSender(WithTrace(r.Context(), TraceFromHeader(r.Header)), sender(r)))

@@ -21,6 +21,7 @@ var errServerFault = errors.New("fault of the server")
 
 // NewTransport gives the calls of one client their own circuit breaker, and passes the trace on.
 func NewTransport() http.RoundTripper {
+	//nolint:bodyclose // The caller closes the body of each answer.
 	return &transport{gobreaker.NewCircuitBreaker[*http.Response](gobreaker.Settings{
 		Name:        "identity provider",
 		Timeout:     5 * time.Second,
