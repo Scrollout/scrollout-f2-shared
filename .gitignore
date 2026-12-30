@@ -1,7 +1,5 @@
 /.cache/
 *.log
-# Examples of a test.
-!/checks/mutationsummary/testdata/*.log
 .env*
 *.key
 .DS_Store

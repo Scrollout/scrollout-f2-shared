@@ -32,12 +32,12 @@ func TestSummary(t *testing.T) {
 		log     string
 		setting func(string) string
 	}{
-		"good.md":    {"good.log", onGitHub},
-		"links.md":   {"missed.log", onGitHub},
-		"low.md":     {"low.log", elsewhere},
-		"missed.md":  {"missed.log", elsewhere},
-		"nothing.md": {"nothing.log", onGitHub},
-		"stopped.md": {"stopped.log", elsewhere},
+		"good.md":    {"good.txt", onGitHub},
+		"links.md":   {"missed.txt", onGitHub},
+		"low.md":     {"low.txt", elsewhere},
+		"missed.md":  {"missed.txt", elsewhere},
+		"nothing.md": {"nothing.txt", onGitHub},
+		"stopped.md": {"stopped.txt", elsewhere},
 	} {
 		var got bytes.Buffer
 		if err := run([]string{"Title", "module"}, test.setting, bytes.NewReader(example(t, test.log)), &got); err != nil {
