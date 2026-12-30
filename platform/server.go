@@ -67,7 +67,8 @@ type Port struct {
 // Serve adds a port with trace context and a log line for each answer.
 func (s *Service) Serve(port Port) error {
 	observed, err := Observe(s.logger, port.Sender, port.Handler, port.Fail)
-	if err = errors.Join(assert.ListenAddress("Address", port.Address), err); err != nil {
+	err = errors.Join(assert.ListenAddress("Address", port.Address), err)
+	if err != nil {
 		return err
 	}
 	server := s.serve(port.Address, observed)

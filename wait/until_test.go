@@ -20,7 +20,8 @@ func TestUntilRepeatsAStepThatFails(t *testing.T) {
 	for _, good := range []int{1, 4} {
 		tries := 0
 		expect.NoError(t, wait.Until(ctx, wait.Backoff{First: time.Millisecond, Max: time.Millisecond}, func(context.Context) error {
-			if tries++; tries < good {
+			tries++
+			if tries < good {
 				return errAway
 			}
 			return nil

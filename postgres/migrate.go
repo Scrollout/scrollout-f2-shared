@@ -25,7 +25,8 @@ const (
 // Migrate changes the tables to the newest version of the files. PostgreSQL can still be starting, so it waits for it.
 // An empty address uses the standard variables of PostgreSQL, e.g. PGHOST.
 func Migrate(ctx context.Context, logger *slog.Logger, address string, files fs.FS) (err error) {
-	if err = errors.Join(assert.Present("logger", logger), assert.Present("files", files)); err != nil {
+	err = errors.Join(assert.Present("logger", logger), assert.Present("files", files))
+	if err != nil {
 		return err
 	}
 	config, err := pgx.ParseConfig(address)
@@ -36,7 +37,7 @@ func Migrate(ctx context.Context, logger *slog.Logger, address string, files fs.
 	database := stdlib.OpenDB(*config)
 	defer func() { err = errors.Join(err, database.Close()) }()
 
-	if err = waitForDatabase(ctx, logger, database.PingContext); err != nil {
+	if err := waitForDatabase(ctx, logger, database.PingContext); err != nil {
 		return err
 	}
 	return change(ctx, logger, database, files)
@@ -71,7 +72,7 @@ func waitForDatabase(ctx context.Context, logger *slog.Logger, ping func(context
 			return fmt.Errorf("PostgreSQL does not answer after %d tries: %w", try, err)
 		}
 		logger.WarnContext(ctx, "PostgreSQL does not answer yet", slog.Int("try", try), slog.Any("error", err))
-		if err = wait.For(ctx, backoff.Next()); err != nil {
+		if err := wait.For(ctx, backoff.Next()); err != nil {
 			return err
 		}
 	}

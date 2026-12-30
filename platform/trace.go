@@ -80,7 +80,7 @@ var parentFormat = regexp.MustCompile(`^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{1
 // parseParent reads the header traceparent.
 func parseParent(value string) (Trace, bool) {
 	parts := parentFormat.FindStringSubmatch(value)
-	if parts == nil || parts[1] == "ff" || (parts[1] == "00" && parts[5] != "") {
+	if len(parts) == 0 || parts[1] == "ff" || (parts[1] == "00" && parts[5] != "") {
 		return Trace{}, false
 	}
 	trace := Trace{traceID: parts[2], spanID: parts[3], flags: parts[4]}

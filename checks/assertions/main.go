@@ -24,24 +24,31 @@ const (
 )
 
 func main() {
-	if len(os.Args) != 3 {
-		fail(errors.New("usage: assertions <file with the limits> <folder of the module>"))
+	if err := run(os.Args[1:]); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
-	limits, err := os.ReadFile(os.Args[1]) //nolint:gosec // G703: the Makefile gives this file.
-	if err != nil {
-		fail(err)
+}
+
+func run(arguments []string) error {
+	if len(arguments) != 2 {
+		return errors.New("usage: assertions <file with the limits> <folder of the module>")
 	}
-	folder, err := filepath.Abs(os.Args[2])
+	limits, err := os.ReadFile(arguments[0]) //nolint:gosec // G703: the Makefile gives this file.
 	if err != nil {
-		fail(err)
+		return err
+	}
+	folder, err := filepath.Abs(arguments[1])
+	if err != nil {
+		return err
 	}
 	limit, err := limitOf(string(limits), filepath.Base(folder))
 	if err != nil {
-		fail(err)
+		return err
 	}
 	found, err := measure(folder)
 	if err != nil {
-		fail(err)
+		return err
 	}
 	_, _ = fmt.Printf("%d assertions in %d functions: %.2f for each. Limit: %.2f, goal: %d.\n",
 		found.assertions, found.functions, found.density(), limit, goal)
@@ -49,14 +56,7 @@ func main() {
 	for _, fault := range found.faults {
 		err = errors.Join(err, errors.New(fault))
 	}
-	if err != nil {
-		fail(err)
-	}
-}
-
-func fail(err error) {
-	_, _ = fmt.Fprintln(os.Stderr, err)
-	os.Exit(1)
+	return err
 }
 
 type result struct {

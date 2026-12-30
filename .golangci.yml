@@ -63,13 +63,32 @@ linters:
       require-explanation: true
       require-specific: true
 
+    gocritic:
+      # By default, only 34 of its 108 rules run.
+      enable-all: true
+      disabled-checks:
+        # Speed only. They ask for a pointer in place of a value.
+        - hugeParam
+        - rangeValCopy
+
     revive:
-      # Without this line, only the rules below run.
-      enable-default-rules: true
+      # By default, only some of its rules run.
+      enable-all-rules: true
       rules:
-        # Wants another name for a type that has the name of its package in it.
-        - name: exported
-          disabled: true
+        # Layout.
+        - { name: line-length-limit, disabled: true } # As lll above.
+        - { name: multiline-if-init, disabled: true } # Forbids a call with one parameter on each line in "if err := f(); err != nil".
+        # Names.
+        - { name: confusing-naming, disabled: true } # Forbids "serve" next to "Serve", the usual name for the inner part of a function.
+        - { name: exported, disabled: true } # Wants another name for a type that has the name of its package in it.
+        # Opinions about the design.
+        - { name: add-constant, disabled: true } # As goconst and mnd above.
+        - { name: cognitive-complexity, disabled: true } # cyclop and gocognit do this check. Its own limit is 7.
+        - { name: flag-parameter, disabled: true } # Forbids a parameter with the values true and false.
+        - { name: max-public-structs, disabled: true } # At most 5 types in a package.
+        - { name: nested-structs, disabled: true } # Wants a name for each type inside a JSON message.
+        # "value, _ := x.(T)" is an ignored value with its sign "_", as the constitution of the project asks. errcheck finds "x.(T)" alone.
+        - { name: unchecked-type-assertion, arguments: [{ accept-ignored-assertion-result: true }] }
 
     staticcheck:
       checks: ["all"]

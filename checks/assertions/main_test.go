@@ -33,10 +33,12 @@ func TestEachWrongAssertionIsReported(t *testing.T) {
 		found := slices.IndexFunc(faults, func(fault string) bool { return strings.Contains(fault, place) })
 		text := want.FindStringSubmatch(line)
 		switch {
-		case text == nil && found >= 0:
+		case len(text) == 0 && found >= 0:
 			t.Errorf("not wanted: %s", faults[found])
-		case text != nil && (found < 0 || !strings.Contains(faults[found], text[1])):
+		case len(text) > 0 && (found < 0 || !strings.Contains(faults[found], text[1])):
 			t.Errorf("line %d: no fault with %q in %q", index+1, text[1], faults)
+		default:
+			// The line and the faults agree.
 		}
 	}
 }
