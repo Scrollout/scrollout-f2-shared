@@ -121,7 +121,7 @@ linters:
       analyze-types: true
       forbid:
         # Only the type Sender sends a query. checks/sqltext checks that SQL text is only in .sql files.
-        - pattern: \.(Exec|ExecContext|ExecParams|ExecPrepared|Query|QueryContext|QueryRow|QueryRowContext|Prepare|PrepareContext|Queue|SendBatch)$
+        - pattern: \.(Exec|ExecContext|ExecParams|ExecPrepared|Query|QueryContext|QueryRow|QueryRowContext|Prepare|PrepareContext|Queue|SendBatch|CopyFrom|CopyTo)$
           pkg: ^(database/sql|github\.com/jackc/pgx/v5(/.*)?)$
           msg: write the query in a .sql file, and use Sender
         - pattern: \.database\.
@@ -131,6 +131,7 @@ linters:
     # The rules have no exception for generated code.
     generated: disable
     rules:
+      # Only the type Sender sends a query, and this file defines it.
       - path: ^postgres/sender\.go$
         linters: [forbidigo]
 
