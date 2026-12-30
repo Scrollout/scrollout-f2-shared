@@ -57,7 +57,7 @@ func (m module) isPureCall(in function, call *ast.CallExpr) bool {
 	if called, isOwn := m.functions[name]; isOwn {
 		return m.isPure(name, called)
 	}
-	from, short, _ := cutLast(name, ".")
+	from, short, _ := strings.CutLast(name, ".")
 	return slices.Contains(pureFunctions, name) || short != "" && slices.Contains(purePackages, from)
 }
 
@@ -69,14 +69,6 @@ func (m module) isPure(name string, called function) bool {
 	m.pure[name] = true
 	m.pure[name] = m.sideEffect(called, called.declaration.Body) == ""
 	return m.pure[name]
-}
-
-func cutLast(text, separator string) (before, after string, isFound bool) {
-	place := strings.LastIndex(text, separator)
-	if place < 0 {
-		return text, "", false
-	}
-	return text[:place], text[place+len(separator):], true
 }
 
 // writtenBy gives the targets of a statement that writes.

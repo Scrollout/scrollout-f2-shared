@@ -15,7 +15,7 @@ var withoutSQL string
 
 func TestEachLineHasSQL(t *testing.T) {
 	t.Parallel()
-	for _, line := range strings.Split(strings.TrimSpace(withSQL), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(withSQL), "\n") {
 		if len(find(line)) == 0 {
 			t.Errorf("no SQL found: %s", line)
 		}
@@ -24,7 +24,7 @@ func TestEachLineHasSQL(t *testing.T) {
 
 func TestNoLineHasSQL(t *testing.T) {
 	t.Parallel()
-	for _, line := range strings.Split(strings.TrimSpace(withoutSQL), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(withoutSQL), "\n") {
 		if found := find(line); len(found) > 0 {
 			t.Errorf("this is no SQL: %s: %v", line, found)
 		}

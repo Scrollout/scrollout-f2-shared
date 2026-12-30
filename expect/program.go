@@ -47,7 +47,7 @@ func (s Start) Output(t testing.TB) string {
 // LogsItsFaults needs one JSON object in each line, also in the last one, and each fault in one of them.
 func (s Start) LogsItsFaults(t testing.TB) {
 	t.Helper()
-	var errorText string
+	var texts strings.Builder
 	for line := range strings.Lines(s.Output(t)) {
 		var entry struct {
 			Time    time.Time `json:"time"`
@@ -61,8 +61,9 @@ func (s Start) LogsItsFaults(t testing.TB) {
 		if entry.Time.IsZero() || entry.Level != "ERROR" || entry.Service != s.Service {
 			t.Errorf("got the line %s", line)
 		}
-		errorText += entry.Error
+		_, _ = texts.WriteString(entry.Error)
 	}
+	errorText := texts.String()
 	for _, fault := range s.Faults {
 		if !strings.Contains(errorText, fault) {
 			t.Errorf("%q does not name %s", errorText, fault)

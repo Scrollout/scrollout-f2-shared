@@ -63,10 +63,10 @@ func TestNewTakesTheOwnerOnlyFromTheFixedList(t *testing.T) {
 }
 
 // An open connection would hold a client of a later test.
-func TestTheSilentServerClosesItsConnectionsAfterTheTest(t *testing.T) {
+func TestTheSilentServerClosesItsConnectionsAfterTheTest(t *testing.T) { //nolint:tparallel // The connections are for the time after the part.
 	t.Parallel()
 	var connections []net.Conn
-	_ = t.Run("silent", func(t *testing.T) { //nolint:paralleltest // The connections are for the time after this part.
+	_ = t.Run("silent", func(t *testing.T) {
 		address := SilentServer(t)
 		for range 2 {
 			connection := expect.Must(new(net.Dialer).DialContext(t.Context(), "tcp", address))

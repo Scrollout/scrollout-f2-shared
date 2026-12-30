@@ -63,7 +63,8 @@ func TestAPortWithACertificateSpeaksOnlyHTTPS(t *testing.T) {
 	client := http.Client{Transport: &http.Transport{TLSClientConfig: trust(certificate)}}
 	defer client.CloseIdleConnections()
 	request := expect.Must(http.NewRequestWithContext(t.Context(), http.MethodGet, "https://"+address, http.NoBody))
-	response := expect.Must(client.Do(request))
+	response, err := client.Do(request)
+	expect.NoError(t, err)
 	expect.NoError(t, response.Body.Close())
 	if response.StatusCode != http.StatusAccepted {
 		t.Errorf("HTTPS got %d", response.StatusCode)

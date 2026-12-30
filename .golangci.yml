@@ -5,22 +5,36 @@ run:
   relative-path-mode: cfg
 
 linters:
-  default: none
-  enable:
-    - cyclop
-    - depguard
-    - errcheck
-    - exhaustive
-    - forbidigo
-    - funlen
-    - gosec
-    - govet
-    - ineffassign
-    - nilerr
-    - nilnil
-    - nolintlint
-    - staticcheck
-    - unused
+  # A new linter of a later version is on. Each linter that is off has its reason here.
+  default: all
+  disable:
+    # Layout. It cannot hide a fault, and gofmt is the one rule for it.
+    - embeddedstructfieldcheck # Empty line after an embedded type.
+    - funcorder # Order of the functions in a file. Here, a function is near its caller.
+    - lll # Length of a line.
+    - nlreturn # Empty line before "return".
+    - noinlineerr # Forbids "if err := f(); err != nil", the short form that keeps "err" in its block.
+    - wsl_v5 # Empty lines between statements.
+    # Names.
+    - errname # Wants "Error" and "Err" in the names of errors.
+    - tagliatelle # Wants one form of JSON names. OpenID Connect fixes some of them.
+    - varnamelen # Forbids short names, e.g. "t" and "w", which are usual in Go.
+    # Opinions about the design.
+    - err113 # Forbids an error with its text at the place of the fault.
+    - gochecknoglobals # Forbids fixed tables and embedded .sql files, because Go has no constant for them.
+    - goconst # Wants a constant for each repeated text. Nearly all reports are about test data.
+    - exhaustruct_v5 # Wants each field of a type written out, e.g. all fields of http.Server.
+    - ireturn # Forbids to return an interface. Only generic functions and types of libraries do this here.
+    - mnd # Forbids a number without a name, also in a table with a comment.
+    - nonamedreturns # Forbids named results, which a deferred function needs to change the error.
+    - testpackage # Forbids tests of internal functions.
+    - wrapcheck # Wants a new text around each error of a library. Here, the log entry names the step.
+    # Speed only.
+    - prealloc # Size of a list before its first value.
+    # Old versions of linters that are on.
+    - exhaustruct
+    - gomodguard
+    - wsl
 
   settings:
     cyclop:
@@ -49,8 +63,24 @@ linters:
       require-explanation: true
       require-specific: true
 
+    revive:
+      # Without this line, only the rules below run.
+      enable-default-rules: true
+      rules:
+        # Wants another name for a type that has the name of its package in it.
+        - name: exported
+          disabled: true
+
     staticcheck:
       checks: ["all"]
+
+    dupword:
+      # The tests compare lists with equal words.
+      ignore: ["waiting,"]
+
+    thelper:
+      # testing.TB is "t" here, as testing.T is.
+      tb: { name: false }
 
     depguard:
       rules:
