@@ -1,4 +1,4 @@
-package platform
+package wait
 
 import (
 	"context"
@@ -30,16 +30,16 @@ func TestTheLimitsOfBackoffArePermitted(t *testing.T) {
 	}
 }
 
-func TestWaitEndsWithTheContext(t *testing.T) {
+func TestForEndsWithTheContext(t *testing.T) {
 	t.Parallel()
 	ctx, stop := context.WithCancel(t.Context())
 	stop()
-	if err := Wait(ctx, time.Hour); !errors.Is(err, context.Canceled) {
-		t.Errorf("Wait = %v", err)
+	if err := For(ctx, time.Hour); !errors.Is(err, context.Canceled) {
+		t.Errorf("For = %v", err)
 	}
 	for _, duration := range []time.Duration{0, time.Millisecond} {
-		if err := Wait(t.Context(), duration); err != nil {
-			t.Errorf("Wait(%v) = %v", duration, err)
+		if err := For(t.Context(), duration); err != nil {
+			t.Errorf("For(%v) = %v", duration, err)
 		}
 	}
 }

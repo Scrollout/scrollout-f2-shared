@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net"
 	"net/http"
@@ -16,6 +17,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
 
 // startTime is the limit for a service that a test starts.
@@ -74,15 +77,17 @@ func Running(t testing.TB, healthPort string, start func(ctx context.Context) in
 	t.Helper()
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
+	starting, end := context.WithTimeout(ctx, startTime)
+	defer end()
 	ended := make(chan int, 1)
-	go func() { ended <- start(ctx) }()
-	for limit := time.After(startTime); !isReady(ctx, healthPort); {
+	go func() { ended <- start(ctx); end() }()
+	backoff := wait.Backoff{First: 10 * time.Millisecond, Max: 200 * time.Millisecond}
+	if err := wait.Until(starting, backoff, func(ctx context.Context) error { return askHealth(ctx, healthPort) }); err != nil {
 		select {
 		case code := <-ended:
 			t.Fatalf("the service ended with the exit code %d before it was ready", code)
-		case <-limit:
-			t.Fatal("the service is not ready")
-		case <-time.After(10 * time.Millisecond):
+		default:
+			t.Fatalf("the service is not ready: %v", err)
 		}
 	}
 	use()
@@ -90,8 +95,14 @@ func Running(t testing.TB, healthPort string, start func(ctx context.Context) in
 	Equal(t, "exit code", <-ended, 0)
 }
 
-func isReady(ctx context.Context, port string) bool {
+func askHealth(ctx context.Context, port string) error {
 	request := Must(http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:"+port+"/readyz", http.NoBody))
 	response, err := http.DefaultClient.Do(request)
-	return err == nil && response.Body.Close() == nil && response.StatusCode == http.StatusOK
+	if err != nil {
+		return err
+	}
+	if response.StatusCode != http.StatusOK {
+		err = errors.New(response.Status)
+	}
+	return errors.Join(err, response.Body.Close())
 }

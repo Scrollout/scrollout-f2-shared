@@ -19,6 +19,7 @@ import (
 	"github.com/Scrollout/scrollout-f2-shared/expect"
 	"github.com/Scrollout/scrollout-f2-shared/postgres"
 	"github.com/Scrollout/scrollout-f2-shared/postgrestest"
+	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
 
 var (
@@ -132,10 +133,10 @@ func TestTheGuardOpensAndCloses(t *testing.T) {
 		t.Errorf("the guard sent the question: %v", err)
 	}
 	proxy.Start()
-	for end := time.Now().Add(10 * time.Second); ask() != nil; time.Sleep(20 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("the guard stays open")
-		}
+	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
+	defer stop()
+	if err := wait.Until(ctx, wait.Backoff{First: 20 * time.Millisecond, Max: 200 * time.Millisecond}, func(context.Context) error { return ask() }); err != nil {
+		t.Fatalf("the guard stays open: %v", err)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/expect"
+	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
 
 const (
@@ -181,13 +182,16 @@ func status(t *testing.T, url string) int {
 
 func waitForStatus(t *testing.T, url string, want int) {
 	t.Helper()
-	for range 200 {
-		if status(t, url) == want {
-			return
+	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	defer stop()
+	if err := wait.Until(ctx, wait.Backoff{First: 10 * time.Millisecond, Max: 100 * time.Millisecond}, func(context.Context) error {
+		if got := status(t, url); got != want {
+			return fmt.Errorf("status %d", got)
 		}
-		time.Sleep(10 * time.Millisecond)
+		return nil
+	}); err != nil {
+		t.Fatalf("%s does not answer %d: %v", url, want, err)
 	}
-	t.Fatalf("%s does not answer %d", url, want)
 }
 
 func TestServiceStopsInOrder(t *testing.T) {

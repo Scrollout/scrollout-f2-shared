@@ -6,7 +6,8 @@ Each service takes a fixed version of it, as any other dependency.
 | Package | Content |
 |---|---|
 | `assert` | Checks of parameters. Each error names the parameter, never its value |
-| `platform` | Settings, JSON log, trace context, ports with and without HTTPS, health port, orderly stop, waits |
+| `platform` | Settings, JSON log, trace context, ports with and without HTTPS, health port, orderly stop |
+| `wait` | Repeats a failed step after random, growing waits |
 | `identity` | HTTP client for the identity provider, with a circuit breaker |
 | `postgres` | Sends the text of `.sql` files, migrates the tables, circuit breaker |
 | `postgrestest`, `expect` | Only for tests: a database for each test, and helpers |

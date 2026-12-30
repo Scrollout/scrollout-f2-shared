@@ -15,8 +15,8 @@ go build -o /cache/bin/ tool
 cd ..
 
 step "SQL text is only in .sql files"
-find . -type f \( -name '*.go' -o -name '*.sh' -o -name '*.yml' -o -name '*.yaml' -o -name '*.md' -o -name Makefile \) \
-  -not -path './.git/*' -not -path './.cache/*' -not -path './checks/sqltext/testdata/*' | /cache/bin/sqltext
+# All files, except the .sql files and the examples of the check itself.
+find . -type f -not -name '*.sql' -not -path './.git' -not -path './.git/*' -not -path './.cache/*' -not -path './checks/sqltext/testdata/*' | /cache/bin/sqltext
 
 step "go.mod is complete"
 go mod tidy -diff

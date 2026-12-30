@@ -1,4 +1,5 @@
-package platform
+// Package wait repeats a failed step after random, growing waits.
+package wait
 
 import (
 	"context"
@@ -32,8 +33,8 @@ func (b *Backoff) Next() time.Duration {
 // Reset starts again with First.
 func (b *Backoff) Reset() { b.limit = 0 }
 
-// Wait returns early with the fault of the context if it ends.
-func Wait(ctx context.Context, duration time.Duration) error {
+// For waits. It returns early with the fault of the context if it ends.
+func For(ctx context.Context, duration time.Duration) error {
 	if err := assert.Parameter("duration", duration >= 0, "set 0 or more"); err != nil {
 		return err
 	}
@@ -42,5 +43,22 @@ func Wait(ctx context.Context, duration time.Duration) error {
 		return ctx.Err()
 	case <-time.After(duration):
 		return nil
+	}
+}
+
+// Until repeats a step until it works. It needs a context with a time limit. At the limit, it gives the last fault too.
+func Until(ctx context.Context, backoff Backoff, try func(ctx context.Context) error) error {
+	_, limited := ctx.Deadline()
+	if err := errors.Join(assert.Parameter("ctx", limited, "set a time limit"), assert.Present("try", try)); err != nil {
+		return err
+	}
+	for {
+		err := try(ctx)
+		if err == nil {
+			return nil
+		}
+		if end := For(ctx, backoff.Next()); end != nil {
+			return errors.Join(end, err)
+		}
 	}
 }

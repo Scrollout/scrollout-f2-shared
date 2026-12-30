@@ -1,0 +1,14 @@
+# The PostgreSQL of one check. Only its network reaches the server, and it has no data. So it needs no password.
+services:
+  postgresql:
+    image: ${POSTGRES_IMAGE:?}
+    # The mutation check runs the tests several times at the same moment.
+    command: [-c, max_connections=1000]
+    environment: { POSTGRES_HOST_AUTH_METHOD: trust }
+    tmpfs: [/var/lib/postgresql]
+    volumes: ["${F2_ROLES:?}:/docker-entrypoint-initdb.d/roles.sql:ro"]
+    healthcheck:
+      # During its setup, the image listens on no TCP port.
+      test: [CMD, pg_isready, --quiet, --host=127.0.0.1]
+      start_period: 60s
+      start_interval: 200ms
