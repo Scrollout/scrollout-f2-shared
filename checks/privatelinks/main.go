@@ -88,14 +88,20 @@ func find(text string, public []string) []string {
 
 func privateRepositories(text string, public []string) []string {
 	var all []string
+	repository := regexp.MustCompile(`^([a-z0-9-]+)/([a-z0-9._-]+)`)
 	// GitHub gives the files and the API of a repository from two other hosts.
-	repository := regexp.MustCompile(`(?:api\.github\.com/repos/|raw\.githubusercontent\.com/|github\.com[/:])([a-z0-9-]+)/([a-z0-9._-]+)`)
-	for _, match := range repository.FindAllStringSubmatch(text, -1) {
-		owner, name := match[1], strings.TrimSuffix(strings.TrimRight(match[2], "."), ".git")
-		isOwn := func(one string) bool { return strings.HasPrefix(strings.ToLower(one), owner+"/") }
-		isPublic := func(one string) bool { return strings.EqualFold(one, owner+"/"+name) }
-		if slices.ContainsFunc(public, isOwn) && !slices.ContainsFunc(public, isPublic) {
-			all = append(all, owner+"/"+name)
+	for _, host := range []string{"github.com/", "github.com:", "raw.githubusercontent.com/", "api.github.com/repos/"} {
+		for _, rest, found := strings.Cut(text, host); found; _, rest, found = strings.Cut(rest, host) {
+			match := repository.FindStringSubmatch(rest)
+			if match == nil {
+				continue
+			}
+			owner, name := match[1], strings.TrimSuffix(strings.TrimRight(match[2], "."), ".git")
+			isOwn := func(one string) bool { return strings.HasPrefix(strings.ToLower(one), owner+"/") }
+			isPublic := func(one string) bool { return strings.EqualFold(one, owner+"/"+name) }
+			if slices.ContainsFunc(public, isOwn) && !slices.ContainsFunc(public, isPublic) {
+				all = append(all, owner+"/"+name)
+			}
 		}
 	}
 	return all
