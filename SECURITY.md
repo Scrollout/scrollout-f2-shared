@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Report it in private: [open a private report on GitHub](https://github.com/Scrollout/scrollout-f2/security/advisories/new). You need a GitHub account. Only you and the maintainers can read the report.
+Report it in private: [open a private report on GitHub](https://github.com/Scrollout/scrollout-f2-gateway/security/advisories/new). You need a GitHub account. Only you and the maintainers can read the report.
 
 Do not open a public issue or pull request for a vulnerability.
 

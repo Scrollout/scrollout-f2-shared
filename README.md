@@ -1,6 +1,6 @@
 # Shared Go code of Scrollout F2
 
-This module has the Go code that more than one service of the [Scrollout F2 gateway](https://github.com/Scrollout/scrollout-f2) uses.
+This module has the Go code that more than one service of the [Scrollout F2 gateway](https://github.com/Scrollout/scrollout-f2-gateway) uses.
 Each service takes a fixed version of it, as any other dependency.
 
 | Package | Content |
