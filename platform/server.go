@@ -91,7 +91,7 @@ func (s *Service) serve(address string, handler http.Handler) *http.Server {
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
-		// The admin proxy refuses headers of more than 16 KB in the format of the errors. Go would send plain text.
+		// The admin proxy rejects a request with headers of more than 16 KB in the format of the errors. Go would send plain text.
 		MaxHeaderBytes: 32 << 10,
 		ErrorLog:       slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
 	}
