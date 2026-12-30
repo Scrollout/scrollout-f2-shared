@@ -9,9 +9,6 @@ import (
 	"testing"
 )
 
-// want finds the wanted faults in the comments of a file: line and a part of the text.
-var want = regexp.MustCompile(`// want: (.+)$`)
-
 func measured(t *testing.T) result {
 	t.Helper()
 	found, err := measure("testdata/example")
@@ -28,6 +25,8 @@ func TestEachWrongAssertionIsReported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// want finds the wanted faults in the comments of a file: line and a part of the text.
+	want := regexp.MustCompile(`// want: (.+)$`)
 	for index, line := range strings.Split(string(content), "\n") {
 		place := fmt.Sprintf("example.go:%d:", index+1)
 		found := slices.IndexFunc(faults, func(fault string) bool { return strings.Contains(fault, place) })

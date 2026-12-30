@@ -1,0 +1,31 @@
+# Rules for SQLFluff, the static analysis of the .sql files. All its rules are on, except the ones in this list.
+# It does not read a text between $$. So a function has the form RETURN or BEGIN ATOMIC, which it reads. Only a block DO needs $$:
+# the tests run each one, and PostgreSQL compiles it before.
+[sqlfluff]
+dialect = postgres
+templater = placeholder
+# 0 means that no file is too large. Otherwise, SQLFluff leaves out a large file and gives no error.
+large_file_skip_byte_limit = 0
+# Layout: layout, ST06 (order of the columns) and ST09 (order of the sides of a comparison).
+# Names and taste: capitalisation, AL03 (a name for each value of an INSERT), RF04 (a column with the name of a keyword that
+# PostgreSQL does not reserve, e.g. "name"), ST07 (it forbids USING), AL07 (it forbids each short name of a table), and
+# CV13 (the last query of a file reads all columns, a style of dbt).
+exclude_rules = layout, capitalisation, AL03, AL07, CV13, RF04, ST06, ST07, ST09
+
+# These rules are off without an own switch.
+[sqlfluff:rules:references.window_alias]
+force_enable = True
+
+[sqlfluff:rules:postgres.excessive_locks]
+force_enable = True
+
+[sqlfluff:rules:postgres.not_valid_foreign_key]
+force_enable = True
+
+# A parameter of pgx, e.g. @domain. Each one counts as a number.
+[sqlfluff:templater:placeholder]
+param_regex = (?<![@\w])@[a-z_]+
+
+# The names of the database roles have "-", as the names of the services.
+[sqlfluff:rules:references.special_chars]
+additional_allowed_characters = -

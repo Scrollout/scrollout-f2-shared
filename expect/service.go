@@ -18,24 +18,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Scrollout/scrollout-f2-shared/assert"
 	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
 
-// startTime is the limit for a service that a test starts.
-const startTime = 10 * time.Second
-
-// The system gives the ports from 32768 to each program that asks for any free one. So no other program gets one of these.
-const (
-	firstPort = 20000
-	ports     = 10000
-)
-
 // given has each port that FreePort gave to a test of this program.
+//
+//nolint:gochecknoglobals // The tests of one program share it, and each of them calls FreePort alone.
 var given sync.Map
 
 // FreePort gives the number of a port that no program uses. It gives each one only once.
 func FreePort(t testing.TB) string {
 	t.Helper()
+	const firstPort = 20000
+	// The system gives the ports from 32768 to each program that asks for any free one. So no other program gets one of these.
+	const ports = 10000
 	for range ports {
 		port := strconv.FormatInt(firstPort+Must(rand.Int(rand.Reader, big.NewInt(ports))).Int64(), 10)
 		if _, again := given.LoadOrStore(port, true); again {
@@ -75,8 +72,13 @@ func WriteCertificate(t testing.TB, folder string, number int64) *x509.Certifica
 // that the service is ready, and then calls use. After that, the service must stop with the exit code 0.
 func Running(t testing.TB, healthPort string, start func(ctx context.Context) int, use func()) {
 	t.Helper()
+	assert.Require(errors.Join(
+		assert.ListenAddress("healthPort", "127.0.0.1:"+healthPort), assert.Present("start", start), assert.Present("use", use),
+	))
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
+	// startTime is the limit for a service that a test starts.
+	const startTime = 10 * time.Second
 	starting, end := context.WithTimeout(ctx, startTime)
 	defer end()
 	ended := make(chan int, 1)

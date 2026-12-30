@@ -184,3 +184,16 @@ func TestAFreePortStaysFree(t *testing.T) {
 		seen[port] = true
 	}
 }
+
+func TestWrongParameters(t *testing.T) {
+	t.Parallel()
+	start := func(context.Context) int { return 0 }
+	use := func() { t.Error("use runs after a wrong parameter") }
+	expect.RefuseAll(t, []expect.WrongCall{
+		{Function: "Program", Parameter: "m", Call: func() error { expect.Program(nil, use); return nil }},
+		{Function: "Program", Parameter: "main", Call: func() error { expect.Program(new(testing.M), nil); return nil }},
+		{Function: "Running", Parameter: "healthPort", Call: func() error { expect.Running(t, "", start, use); return nil }},
+		{Function: "Running", Parameter: "start", Call: func() error { expect.Running(t, "1", nil, use); return nil }},
+		{Function: "Running", Parameter: "use", Call: func() error { expect.Running(t, "1", start, nil); return nil }},
+	})
+}

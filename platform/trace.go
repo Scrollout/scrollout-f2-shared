@@ -17,7 +17,6 @@ const (
 	// Each vendor passes on at least 512 characters of tracestate (W3C Trace Context, section 3.3.1.5).
 	maxState = 512
 
-	traceIDLength  = 32
 	parentIDLength = 16
 )
 
@@ -34,6 +33,7 @@ func (t Trace) TraceID() string { return t.traceID }
 
 // NewTrace starts a trace with random IDs.
 func NewTrace() Trace {
+	const traceIDLength = 32
 	return Trace{traceID: randomHex(traceIDLength), spanID: randomHex(parentIDLength), flags: "00"}
 }
 
@@ -74,11 +74,10 @@ func PassTrace(r *http.Request) *http.Request {
 	return r
 }
 
-// Version, trace ID, parent ID and flags. A later version can add fields after the flags.
-var parentFormat = regexp.MustCompile(`^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.*)?$`)
-
 // parseParent reads the header traceparent.
 func parseParent(value string) (Trace, bool) {
+	// Version, trace ID, parent ID and flags. A later version can add fields after the flags.
+	parentFormat := regexp.MustCompile(`^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.*)?$`)
 	parts := parentFormat.FindStringSubmatch(value)
 	if len(parts) == 0 || parts[1] == "ff" || (parts[1] == "00" && parts[5] != "") {
 		return Trace{}, false

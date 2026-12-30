@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Scrollout/scrollout-f2-shared/assert"
 )
 
 // With this setting, the test program is the tested program itself. So a test sees the output and the exit code of main.
@@ -15,6 +17,7 @@ const runMain = "F2_TEST_RUN_MAIN"
 
 // Program is the function TestMain of a program: it runs the tests, or main for Start.
 func Program(m *testing.M, main func()) {
+	assert.Require(errors.Join(assert.Present("m", m), assert.Present("main", main)))
 	if os.Getenv(runMain) != "" {
 		main()
 		return

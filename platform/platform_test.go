@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Scrollout/scrollout-f2-shared/assert"
 	"github.com/Scrollout/scrollout-f2-shared/expect"
 	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
@@ -247,6 +248,29 @@ func TestServiceStopsAfterAFault(t *testing.T) {
 	expect.NoError(t, service.Go(func(context.Context) error { return fault }))
 	if err := service.Run(t.Context()); !errors.Is(err, fault) {
 		t.Errorf("Run = %v", err)
+	}
+}
+
+// A failed assertion in a task must not end the process at once: the other parts still end in order.
+func TestAFailedAssertionInATaskStopsTheService(t *testing.T) {
+	t.Parallel()
+	var log bytes.Buffer
+	service := expect.Must(NewService(NewLogger(&log, "test", slog.LevelInfo), freeAddress(t)))
+	otherEnded := false
+	expect.NoError(t, service.Go(func(ctx context.Context) error {
+		<-ctx.Done()
+		otherEnded = true
+		return ctx.Err()
+	}))
+	expect.NoError(t, service.Go(func(context.Context) error {
+		assert.Require(errors.New("parameter example: set a value"))
+		return nil
+	}))
+	if err := service.Run(t.Context()); err == nil || !strings.Contains(err.Error(), "parameter example: set a value") || !otherEnded {
+		t.Errorf("Run = %v, the other task ended = %v", err, otherEnded)
+	}
+	if text := log.String(); !strings.Contains(text, `"msg":"unexpected fault"`) || !strings.Contains(text, "platform_test.go") {
+		t.Errorf("the log does not name the place of the fault: %s", text)
 	}
 }
 

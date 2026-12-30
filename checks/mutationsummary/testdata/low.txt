@@ -1,0 +1,4 @@
+ LIVED CONDITIONALS_NEGATION at a.go:10:7
+Killed: 1, Lived: 1, Not covered: 0
+Test efficacy: 50.00% (1/2)
+ERROR: efficacy is below the efficacy-threshold

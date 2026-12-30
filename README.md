@@ -12,13 +12,15 @@ Each service takes a fixed version of it, as any other dependency.
 | `postgres` | Sends the text of `.sql` files, migrates the tables, circuit breaker |
 | `postgrestest`, `expect` | Only for tests: a database for each test, and helpers |
 
-The module `checks` has three programs for the static analysis:
+The module `checks` has four programs for the static analysis, and one for the summary of the mutation check:
 
 | Program | Finds |
 |---|---|
 | `assertions` | Functions with too few assertions, and assertions that prove nothing |
 | `ignoredvalues` | Ignored return values without `_ =` |
+| `privatelinks` | Links that only insiders can open: another repository of the owner, or an internal address |
 | `sqltext` | SQL text outside of `.sql` files |
+| `mutationsummary` | Conditions that no test checks, as a table in Markdown |
 
 ## Work on it
 

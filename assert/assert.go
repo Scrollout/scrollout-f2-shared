@@ -71,7 +71,8 @@ func isPort(text string, isOptional bool) bool {
 }
 
 // Require ends the work after a mistake of the program. It is only for functions that cannot return an error.
-// For a request, Observe catches this fault.
+// The recovery is in the package platform: for a request, Observe answers with an error. For a task of a Service, the service stops
+// in order, and the platform starts it again.
 func Require(err error) {
 	if err != nil {
 		panic(err)

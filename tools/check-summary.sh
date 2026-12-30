@@ -18,10 +18,11 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
   }
 
   /^== / { names[++steps] = substr($0, 4); part = steps; next }
-  /^make(\[[0-9]+\])?: \*\*\* \[.*: check-(go|shell)\] Error/ {
-    target = /check-shell/ ? "ShellCheck" : "Go"
+  function target_of(step) { return step == "ShellCheck" || step == "SQLFluff" ? step : "Go" }
+  /^make(\[[0-9]+\])?: \*\*\* \[.*: check-(go|shell|sql)\] Error/ {
+    target = /check-shell/ ? "ShellCheck" : /check-sql/ ? "SQLFluff" : "Go"
     # Without a step of this target, the start of its container failed.
-    if (!steps || (names[steps] == "ShellCheck") != (target == "ShellCheck")) {
+    if (!steps || target_of(names[steps]) != target) {
       names[++steps] = target ": start of the container"
       output[steps] = output[part]
     }

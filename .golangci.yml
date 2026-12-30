@@ -21,7 +21,6 @@ linters:
     - varnamelen # Forbids short names, e.g. "t" and "w", which are usual in Go.
     # Opinions about the design.
     - err113 # Forbids an error with its text at the place of the fault.
-    - gochecknoglobals # Forbids fixed tables and embedded .sql files, because Go has no constant for them.
     - goconst # Wants a constant for each repeated text. Nearly all reports are about test data.
     - exhaustruct_v5 # Wants each field of a type written out, e.g. all fields of http.Server.
     - ireturn # Forbids to return an interface. Only generic functions and types of libraries do this here.

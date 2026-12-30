@@ -19,8 +19,6 @@ import (
 const (
 	// goal is the average that the rule wants. A limit never needs to be higher.
 	goal = 2
-	// step is how far the average can be above the limit before the limit must follow it.
-	step = 0.05
 )
 
 func main() {
@@ -77,6 +75,8 @@ func limitOf(limits, module string) (float64, error) {
 }
 
 func checkLimit(found result, limit float64) error {
+	// step is how far the average can be above the limit before the limit must follow it.
+	const step = 0.05
 	switch {
 	case found.functions == 0:
 		return errors.New("the module has no function")

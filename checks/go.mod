@@ -5,6 +5,8 @@ go 1.27.5
 tool (
 	github.com/Scrollout/scrollout-f2-shared/checks/assertions
 	github.com/Scrollout/scrollout-f2-shared/checks/ignoredvalues
+	github.com/Scrollout/scrollout-f2-shared/checks/mutationsummary
+	github.com/Scrollout/scrollout-f2-shared/checks/privatelinks
 	github.com/Scrollout/scrollout-f2-shared/checks/sqltext
 	github.com/go-gremlins/gremlins/cmd/gremlins
 	golang.org/x/vuln/cmd/govulncheck
