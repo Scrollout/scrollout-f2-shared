@@ -1,12 +1,16 @@
 package expect_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/expect"
 )
@@ -93,5 +97,90 @@ func TestEachHelperReportsAFault(t *testing.T) {
 		if faults := faultsOf(t, test.use); (len(faults) > 0) != test.isFault {
 			t.Errorf("%s: got the faults %q", name, strings.Join(faults, "; "))
 		}
+	}
+}
+
+// runs gives the faults for a service with this answer of its health port and this exit code.
+func runs(t *testing.T, status, code int, used *bool) []string {
+	t.Helper()
+	port := expect.FreePort(t)
+	return faultsOf(t, func(t testing.TB) {
+		t.Helper()
+		expect.Running(t, port, func(ctx context.Context) int {
+			if status == 0 {
+				return code
+			}
+			server := &http.Server{Addr: "127.0.0.1:" + port, ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(
+				func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) })}
+			go func() { <-ctx.Done(); _ = server.Close() }()
+			_ = server.ListenAndServe()
+			return code
+		}, func() { *used = true })
+	})
+}
+
+func TestARunningServiceIsReadyAndStopsInOrder(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		status, code    int
+		isUsed, isFault bool
+	}{
+		"good":               {http.StatusOK, 0, true, false},
+		"exit code 1":        {http.StatusOK, 1, true, true},
+		"ends at once":       {0, 0, false, true},
+		"ends with an error": {0, 1, false, true},
+	} {
+		used := false
+		faults := runs(t, test.status, test.code, &used)
+		if used != test.isUsed || (len(faults) > 0) != test.isFault {
+			t.Errorf("%s: used = %t, faults %q", name, used, faults)
+		}
+	}
+}
+
+// Without the check of the status, a test would start before the service.
+func TestAServiceThatIsNotReadyIsNotUsed(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		used := false
+		faults := faultsOf(t, func(t testing.TB) {
+			t.Helper()
+			expect.Running(t, "0", func(ctx context.Context) int { <-ctx.Done(); return 0 }, func() { used = true })
+		})
+		if used || len(faults) != 1 {
+			t.Errorf("used = %t, faults %q", used, faults)
+		}
+	})
+}
+
+func TestAServiceIsUsedOnlyAfterAGoodAnswer(t *testing.T) {
+	t.Parallel()
+	port, answers := expect.FreePort(t), 0
+	start := func(ctx context.Context) int {
+		server := &http.Server{Addr: "127.0.0.1:" + port, ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(
+			func(w http.ResponseWriter, _ *http.Request) {
+				answers++
+				if answers < 3 {
+					w.WriteHeader(http.StatusServiceUnavailable)
+				}
+			})}
+		go func() { <-ctx.Done(); _ = server.Close() }()
+		_ = server.ListenAndServe()
+		return 0
+	}
+	expect.Running(t, port, start, func() { expect.Equal(t, "answers before the first use", answers, 3) })
+}
+
+// Another program that asks for any free port must not get it before the service starts.
+func TestAFreePortStaysFree(t *testing.T) {
+	t.Parallel()
+	seen := map[string]bool{}
+	for range 100 {
+		port := expect.FreePort(t)
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 20000 || number > 29999 || seen[port] {
+			t.Errorf("port %s, %v, a second time: %t", port, err, seen[port])
+		}
+		seen[port] = true
 	}
 }

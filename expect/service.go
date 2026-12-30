@@ -1,0 +1,97 @@
+package expect
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+)
+
+// startTime is the limit for a service that a test starts.
+const startTime = 10 * time.Second
+
+// The system gives the ports from 32768 to each program that asks for any free one. So no other program gets one of these.
+const (
+	firstPort = 20000
+	ports     = 10000
+)
+
+// given has each port that FreePort gave to a test of this program.
+var given sync.Map
+
+// FreePort gives the number of a port that no program uses. It gives each one only once.
+func FreePort(t testing.TB) string {
+	t.Helper()
+	for range ports {
+		port := strconv.FormatInt(firstPort+Must(rand.Int(rand.Reader, big.NewInt(ports))).Int64(), 10)
+		if _, again := given.LoadOrStore(port, true); again {
+			continue
+		}
+		// To listen here for a moment is no good test: a child program that starts now keeps the port open a little longer.
+		connection, err := new(net.Dialer).DialContext(t.Context(), "tcp", "127.0.0.1:"+port)
+		if err != nil {
+			return port
+		}
+		NoError(t, connection.Close())
+	}
+	t.Fatal("there is no free port")
+	return ""
+}
+
+// WriteCertificate writes tls.crt and tls.key with this number for the name part.f2.svc, and gives the certificate for the client.
+func WriteCertificate(t testing.TB, folder string, number int64) *x509.Certificate {
+	t.Helper()
+	key := Must(ecdsa.GenerateKey(elliptic.P384(), rand.Reader))
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(number), DNSNames: []string{"part.f2.svc"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+	}
+	content := Must(x509.CreateCertificate(rand.Reader, template, template, key.Public(), key))
+	for name, block := range map[string]*pem.Block{
+		"tls.crt": {Type: "CERTIFICATE", Bytes: content},
+		"tls.key": {Type: "PRIVATE KEY", Bytes: Must(x509.MarshalPKCS8PrivateKey(key))},
+	} {
+		NoError(t, os.WriteFile(filepath.Join(folder, name), pem.EncodeToMemory(block), 0o600))
+	}
+	return Must(x509.ParseCertificate(content))
+}
+
+// Running starts a service in the program of the test, so the test also sees its code. It waits until the health port says
+// that the service is ready, and then calls use. After that, the service must stop with the exit code 0.
+func Running(t testing.TB, healthPort string, start func(ctx context.Context) int, use func()) {
+	t.Helper()
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ended := make(chan int, 1)
+	go func() { ended <- start(ctx) }()
+	for limit := time.After(startTime); !isReady(ctx, healthPort); {
+		select {
+		case code := <-ended:
+			t.Fatalf("the service ended with the exit code %d before it was ready", code)
+		case <-limit:
+			t.Fatal("the service is not ready")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	use()
+	stop()
+	Equal(t, "exit code", <-ended, 0)
+}
+
+func isReady(ctx context.Context, port string) bool {
+	request := Must(http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:"+port+"/readyz", http.NoBody))
+	response, err := http.DefaultClient.Do(request)
+	return err == nil && response.Body.Close() == nil && response.StatusCode == http.StatusOK
+}

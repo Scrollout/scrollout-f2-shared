@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -162,16 +161,7 @@ func TestObserveLogsTheAnswerWithoutTheQuery(t *testing.T) {
 }
 
 // freeAddress finds a port that nothing uses.
-func freeAddress(t *testing.T) string {
-	t.Helper()
-	var config net.ListenConfig
-	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = listener.Close() }()
-	return listener.Addr().String()
-}
+func freeAddress(t *testing.T) string { t.Helper(); return "127.0.0.1:" + expect.FreePort(t) }
 
 // status returns 0 if nothing answers.
 func status(t *testing.T, url string) int {

@@ -2,49 +2,24 @@ package platform
 
 import (
 	"bufio"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/pem"
 	"log/slog"
-	"math/big"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/expect"
 )
-
-// writeCertificate writes a new certificate with this number for the name part.f2.svc, and gives it for the client.
-func writeCertificate(t *testing.T, folder string, number int64) *x509.Certificate {
-	t.Helper()
-	key := expect.Must(ecdsa.GenerateKey(elliptic.P384(), rand.Reader))
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(number), DNSNames: []string{"part.f2.svc"},
-		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
-		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
-	}
-	content := expect.Must(x509.CreateCertificate(rand.Reader, template, template, key.Public(), key))
-	for name, block := range map[string]*pem.Block{
-		"tls.crt": {Type: "CERTIFICATE", Bytes: content},
-		"tls.key": {Type: "PRIVATE KEY", Bytes: expect.Must(x509.MarshalPKCS8PrivateKey(key))},
-	} {
-		expect.NoError(t, os.WriteFile(filepath.Join(folder, name), pem.EncodeToMemory(block), 0o600))
-	}
-	return expect.Must(x509.ParseCertificate(content))
-}
 
 // serveWithCertificate runs a service, and gives the address of its HTTPS port and the folder of its certificate.
 func serveWithCertificate(t *testing.T) (address, folder string, first *x509.Certificate) {
 	t.Helper()
 	folder = t.TempDir()
-	first = writeCertificate(t, folder, 1)
+	first = expect.WriteCertificate(t, folder, 1)
 	logger := slog.New(slog.DiscardHandler)
 	certificate := expect.Must(LoadCertificate(logger, filepath.Join(folder, "tls.crt"), filepath.Join(folder, "tls.key")))
 	health, address := freeAddress(t), freeAddress(t)
@@ -130,7 +105,7 @@ func TestAPortWithACertificateRefusesOldTLSAndOtherCurves(t *testing.T) {
 func TestANewCertificateIsInUseWithoutARestart(t *testing.T) {
 	t.Parallel()
 	address, folder, _ := serveWithCertificate(t)
-	second := writeCertificate(t, folder, 2)
+	second := expect.WriteCertificate(t, folder, 2)
 	if got, err := number(t, address, trust(second)); err != nil || got != 2 {
 		t.Errorf("got the certificate %d, %v, want 2", got, err)
 	}
