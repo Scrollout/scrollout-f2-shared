@@ -38,7 +38,7 @@ type refusal struct {
 	reason string
 }
 
-func (r *refusal) Helper() {}
+func (*refusal) Helper() {}
 
 // Fatal ends the function, as the real one does.
 func (r *refusal) Fatal(values ...any) { r.reason = fmt.Sprint(values...); panic(r) }

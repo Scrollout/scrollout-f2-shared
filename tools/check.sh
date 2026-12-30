@@ -4,14 +4,16 @@ set -euo pipefail
 
 step() { echo "== $*"; }
 
-step "checks: go.mod, golangci-lint, tests and build"
+step "checks: go.mod, golangci-lint, tests, build, ignored values, assertions and govulncheck"
 cd checks
 go mod tidy -diff
 golangci-lint run ./...
 go test ./...
 mkdir -p /cache/bin
 go build -o /cache/bin/ tool
+go vet -vettool=/cache/bin/ignoredvalues ./...
 /cache/bin/assertions ../tools/limits.tsv .
+/cache/bin/govulncheck ./...
 cd ..
 
 step "SQL text is only in .sql files"

@@ -23,17 +23,8 @@ var (
 // sideEffect gives the first part of an expression that can change something, or nothing.
 func (m module) sideEffect(in function, part ast.Node) string {
 	for node := range ast.Preorder(part) {
-		switch node := node.(type) {
-		case *ast.CallExpr:
-			if !m.isPureCall(in, node) {
-				return types.ExprString(node.Fun)
-			}
-		case *ast.UnaryExpr:
-			if node.Op == token.ARROW {
-				return types.ExprString(node)
-			}
-		case *ast.SendStmt, *ast.GoStmt:
-			return "a channel or a goroutine"
+		if effect := m.effectOf(in, node); effect != "" {
+			return effect
 		}
 		for _, target := range writtenBy(node) {
 			// A field or an element of an own variable can belong to something outside too.
@@ -41,6 +32,24 @@ func (m module) sideEffect(in function, part ast.Node) string {
 				return "a write to " + types.ExprString(target)
 			}
 		}
+	}
+	return ""
+}
+
+// effectOf gives the call or the use of a channel in this one part, or nothing. Each other part can only write to something.
+func (m module) effectOf(in function, part ast.Node) string {
+	switch node := part.(type) {
+	case *ast.CallExpr:
+		if !m.isPureCall(in, node) {
+			return types.ExprString(node.Fun)
+		}
+	case *ast.UnaryExpr:
+		if node.Op == token.ARROW {
+			return types.ExprString(node)
+		}
+	case *ast.SendStmt, *ast.GoStmt:
+		return "a channel or a goroutine"
+	default:
 	}
 	return ""
 }

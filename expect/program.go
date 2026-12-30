@@ -19,7 +19,8 @@ func Program(m *testing.M, main func()) {
 		main()
 		return
 	}
-	os.Exit(m.Run())
+	// The package testing keeps the result, and ends the program with it.
+	_ = m.Run()
 }
 
 // Start is one start of the program that must fail.

@@ -138,7 +138,8 @@ func (d *Database) Run(ctx context.Context, role, sql string, parameters ...any)
 
 // Try sends the statements in one transaction and then takes them back, so the state stays for other attempts.
 func (d *Database) Try(ctx context.Context, role, sql string) (err error) {
-	if err = assert.Text("role", role); err != nil {
+	err = assert.Text("role", role)
+	if err != nil {
 		return err
 	}
 	connection, err := pgx.Connect(ctx, d.Address(role, d.name))

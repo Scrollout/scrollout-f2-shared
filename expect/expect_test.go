@@ -28,7 +28,7 @@ type recorder struct {
 	faults []string
 }
 
-func (r *recorder) Helper() {}
+func (*recorder) Helper() {}
 
 func (r *recorder) Errorf(format string, values ...any) {
 	r.faults = append(r.faults, fmt.Sprintf(format, values...))
