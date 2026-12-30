@@ -17,7 +17,9 @@ concurrency:
 jobs:
   check:
     name: Run all checks of "make check"
-    runs-on: ubuntu-latest
+    # Normally, the variable does not exist. In an outage of the runners of GitHub, the owner sets it for the organization,
+    # with the label of an own runner. Then a restart of the waiting runs uses that runner.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Check out the repository of the shared Go code
@@ -50,7 +52,7 @@ jobs:
 
   mutation-check:
     name: Change each condition and run the tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - name: Check out the repository of the shared Go code
