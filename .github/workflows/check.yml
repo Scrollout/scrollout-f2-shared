@@ -44,11 +44,11 @@ jobs:
       - name: Run static analysis and tests in containers
         # This shell also reports a failure of "make" in front of the pipe.
         shell: bash
-        run: make check 2>&1 | tee "${RUNNER_TEMP}/check.log"
+        run: make check 2>&1 | tee "${RUNNER_TEMP:?}/check.log"
 
       - name: Show the result of each check on the summary page of the run
         if: ${{ !cancelled() }}
-        run: tools/check-summary.sh "${RUNNER_TEMP}/check.log" >>"${GITHUB_STEP_SUMMARY}"
+        run: tools/check-summary.sh "${RUNNER_TEMP:?}/check.log" >>"${GITHUB_STEP_SUMMARY:?}"
 
   mutation-check:
     name: Change each condition and run the tests
@@ -63,8 +63,8 @@ jobs:
       - name: Change one condition at a time and run the tests
         # This shell also reports a failure of "make" in front of the pipe.
         shell: bash
-        run: make mutation-check 2>&1 | tee "${RUNNER_TEMP}/mutations.log"
+        run: make mutation-check 2>&1 | tee "${RUNNER_TEMP:?}/mutations.log"
 
       - name: Show the conditions that no test checks on the summary page of the run
         if: ${{ !cancelled() }}
-        run: .cache/go/bin/mutationsummary "Shared Go code" <"${RUNNER_TEMP}/mutations.log" >>"${GITHUB_STEP_SUMMARY}"
+        run: .cache/go/bin/mutationsummary "Shared Go code" <"${RUNNER_TEMP:?}/mutations.log" >>"${GITHUB_STEP_SUMMARY:?}"
