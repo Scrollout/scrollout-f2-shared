@@ -13,12 +13,11 @@ import (
 	"github.com/Scrollout/scrollout-f2-shared/wait"
 )
 
-var errAway = errors.New("away")
-
 func TestUntilRepeatsAStepThatFails(t *testing.T) {
 	t.Parallel()
 	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
 	defer stop()
+	errAway := errors.New("away")
 	for _, good := range []int{1, 4} {
 		tries := 0
 		expect.NoError(t, wait.Until(ctx, wait.Backoff{First: time.Millisecond, Max: time.Millisecond}, func(context.Context) error {
