@@ -152,14 +152,27 @@ func ignoreAbsent(err error) error {
 // Other errors, and a caller that goes away, are no failure of PostgreSQL.
 func TestOtherErrorsDoNotOpenTheGuard(t *testing.T) {
 	t.Parallel()
+	database := newDatabase(t)
+	silent := database.Through(t, postgrestest.SilentServer(t))
 	guard := expect.Must(postgres.NewGuard(time.Hour, postgres.IsAway))
-	for _, fault := range []error{pgx.ErrNoRows, context.Canceled, errors.New("fault")} {
+	for _, fault := range []error{pgx.ErrNoRows, errors.New("fault")} {
 		for range 10 {
 			if err := guard.Ask(t.Context(), func(context.Context) error { return fault }); !errors.Is(err, fault) {
 				t.Errorf("got %v, want %v", err, fault)
 			}
 		}
 	}
+	for range 10 {
+		caller, goAway := context.WithCancel(t.Context())
+		later := time.AfterFunc(10*time.Millisecond, goAway)
+		err := guard.Ask(caller, func(ctx context.Context) error { return silent.Connect(ctx, owner, database.Name()) })
+		// During the connection, the driver gives the same type of error as for a PostgreSQL that is away.
+		if !errors.Is(err, context.Canceled) || !postgres.IsAway(err) {
+			t.Errorf("a caller that goes away got %v", err)
+		}
+		_ = later.Stop()
+	}
+	expect.NoError(t, guard.Ask(t.Context(), func(ctx context.Context) error { return database.Connect(ctx, owner, database.Name()) }))
 }
 
 // Without the time limit of the driver, a frozen PostgreSQL holds the request.
@@ -191,8 +204,8 @@ func TestTheProxyCanSilenceOpenConnections(t *testing.T) {
 	proxy.Silence()
 	limited, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
-	if _, err := find(limited, sender, "a"); err == nil {
-		t.Error("a silent connection gave an answer")
+	if _, err := find(limited, sender, "a"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a silent connection gave %v", err)
 	}
 	// The driver waits for the end of a silent connection.
 	proxy.Stop()

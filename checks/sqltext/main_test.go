@@ -48,9 +48,12 @@ func TestReport(t *testing.T) {
 // A wrong list of files must not look like a good result.
 func TestNoFile(t *testing.T) {
 	t.Parallel()
-	for _, names := range []string{"", "testdata/absent.txt\n"} {
-		if _, err := check(strings.NewReader(names), &bytes.Buffer{}); err == nil {
-			t.Errorf("no error for the list %q", names)
+	for names, want := range map[string]string{
+		"": "no file to check",
+		"testdata/no-sql.txt\ntestdata/absent.txt\ntestdata/no-sql.txt\n": "testdata/absent.txt",
+	} {
+		if _, err := check(strings.NewReader(names), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("the list %q gave the error %v, want %s", names, err, want)
 		}
 	}
 }

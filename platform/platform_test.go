@@ -26,13 +26,14 @@ const (
 
 func TestConfigNamesAllFaultsWithoutValues(t *testing.T) {
 	t.Parallel()
-	values := map[string]string{"F2_LOG_LEVEL": "s3cret", "F2_EMPTY": " "}
+	values := map[string]string{"F2_LOG_LEVEL": "s3cret", "F2_EMPTY": " ", "F2_PORT": "s3cret"}
 	config := NewConfig(func(name string) (string, bool) { value, found := values[name]; return value, found })
 	_ = config.Required("F2_EMPTY")
 	_ = config.Required("F2_ABSENT")
 	_ = config.LogLevel()
+	_ = config.Port("F2_PORT")
 	text := config.Err().Error()
-	for _, name := range []string{"F2_EMPTY", "F2_ABSENT", "F2_LOG_LEVEL"} {
+	for _, name := range []string{"F2_EMPTY", "F2_ABSENT", "F2_LOG_LEVEL", "F2_PORT"} {
 		if !strings.Contains(text, name) {
 			t.Errorf("%q does not name %s", text, name)
 		}
@@ -202,15 +203,21 @@ func TestServiceStopsInOrder(t *testing.T) {
 	service := expect.Must(NewService(slog.New(slog.DiscardHandler), health))
 	service.drain = 500 * time.Millisecond
 
-	started, finish := make(chan struct{}), make(chan struct{})
+	started, finish, answered := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	expect.NoError(t, service.Serve(Port{Address: api, Sender: ForwardedAddress, Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		close(started)
 		<-finish
 		w.WriteHeader(http.StatusAccepted)
+		close(answered)
 	}), Fail: http.NotFound}))
 	taskEnded := false
 	expect.NoError(t, service.Go(func(ctx context.Context) error {
 		<-ctx.Done()
+		select {
+		case <-answered:
+		default:
+			t.Error("the task ends before the open request")
+		}
 		taskEnded = true
 		return ctx.Err()
 	}))
@@ -229,6 +236,8 @@ func TestServiceStopsInOrder(t *testing.T) {
 	if got := status(t.Context(), t, "http://"+health+"/healthz"); got != http.StatusOK {
 		t.Errorf("a stopping service is not healthy: %d", got)
 	}
+	// The health port closes first, so the service now waits only for the open request.
+	waitForStatus(t, "http://"+health+"/healthz", 0)
 	close(finish)
 	if got := <-answer; got != http.StatusAccepted {
 		t.Errorf("the open request got %d", got)
@@ -236,7 +245,7 @@ func TestServiceStopsInOrder(t *testing.T) {
 	if err := <-ended; err != nil || !taskEnded {
 		t.Errorf("Run = %v, task ended = %v", err, taskEnded)
 	}
-	if got := status(t.Context(), t, "http://"+health+"/healthz"); got != 0 {
+	if got := status(t.Context(), t, "http://"+api); got != 0 {
 		t.Errorf("the port is still open: %d", got)
 	}
 }
@@ -349,21 +358,29 @@ func TestAnUnexpectedFaultGetsAGeneralAnswer(t *testing.T) {
 // Half an answer must not look complete, so the connection ends.
 func TestAFaultAfterTheStartEndsTheConnection(t *testing.T) {
 	t.Parallel()
-	var out bytes.Buffer
-	defer func() {
-		fault := recover()
-		if err, isError := fault.(error); !isError || !errors.Is(err, http.ErrAbortHandler) {
-			t.Errorf("fault = %v", fault)
-		}
-		if !strings.Contains(out.String(), `"fault":"cause"`) {
-			t.Errorf("the log has no cause: %s", out.String())
-		}
-	}()
-	handler := expect.Must(Observe(NewLogger(&out, "test", slog.LevelInfo), ForwardedAddress, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		panic("cause")
-	}), http.NotFound))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody))
+	for name, begin := range map[string]func(http.ResponseWriter){
+		"status":                   func(w http.ResponseWriter) { w.WriteHeader(http.StatusOK) },
+		"content without a status": func(w http.ResponseWriter) { _ = expect.Must(w.Write([]byte("half"))) },
+	} {
+		_ = t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var out bytes.Buffer
+			defer func() {
+				fault := recover()
+				if err, isError := fault.(error); !isError || !errors.Is(err, http.ErrAbortHandler) {
+					t.Errorf("fault = %v", fault)
+				}
+				if !strings.Contains(out.String(), `"fault":"cause"`) {
+					t.Errorf("the log has no cause: %s", out.String())
+				}
+			}()
+			handler := expect.Must(Observe(NewLogger(&out, "test", slog.LevelInfo), ForwardedAddress, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				begin(w)
+				panic("cause")
+			}), http.NotFound))
+			handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody))
+		})
+	}
 }
 
 // A successful login leaves a line with the person and the address. Without a person, the line stays short.

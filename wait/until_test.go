@@ -3,8 +3,10 @@ package wait_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/expect"
@@ -32,12 +34,19 @@ func TestUntilRepeatsAStepThatFails(t *testing.T) {
 
 func TestUntilGivesTheLastFaultAtItsLimit(t *testing.T) {
 	t.Parallel()
-	ctx, stop := context.WithTimeout(t.Context(), 50*time.Millisecond)
-	defer stop()
-	err := wait.Until(ctx, wait.Backoff{First: time.Millisecond, Max: time.Second}, func(context.Context) error { return errAway })
-	if !errors.Is(err, errAway) || !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("Until = %v", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		ctx, stop := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer stop()
+		var faults []error
+		err := wait.Until(ctx, wait.Backoff{First: time.Millisecond, Max: time.Second}, func(context.Context) error {
+			faults = append(faults, fmt.Errorf("fault %d", len(faults)+1))
+			return faults[len(faults)-1]
+		})
+		// The first five waits take 31 ms at most.
+		if len(faults) < 6 || !errors.Is(err, faults[len(faults)-1]) || errors.Is(err, faults[0]) || !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("Until = %v after %d tries", err, len(faults))
+		}
+	})
 }
 
 func TestWrongParametersAreRefused(t *testing.T) {

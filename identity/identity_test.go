@@ -3,6 +3,7 @@ package identity_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -11,10 +12,11 @@ import (
 	"github.com/Scrollout/scrollout-f2-shared/platform"
 )
 
-// call gives the status, or 0 without an answer.
+// call gives the status, or 0 without an answer. The caller has the trace of the example in W3C Trace Context.
 func call(t *testing.T, client *http.Client, address string) int {
 	t.Helper()
-	trace := platform.WithTrace(t.Context(), platform.NewTrace())
+	caller := http.Header{"Traceparent": {"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}}
+	trace := platform.WithTrace(t.Context(), platform.TraceFromHeader(caller))
 	response, err := client.Do(expect.Must(http.NewRequestWithContext(trace, http.MethodGet, address, http.NoBody)))
 	if err != nil {
 		return 0
@@ -29,7 +31,7 @@ func TestFiveFailuresStopTheCalls(t *testing.T) {
 		var calls, traced atomic.Int64
 		provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_ = calls.Add(1)
-			if r.Header.Get("Traceparent") != "" {
+			if strings.HasPrefix(r.Header.Get("Traceparent"), "00-4bf92f3577b34da6a3ce929d0e0e4736-") {
 				_ = traced.Add(1)
 			}
 			w.WriteHeader(status)
@@ -43,7 +45,7 @@ func TestFiveFailuresStopTheCalls(t *testing.T) {
 			expect.Equal(t, "status", call(t, client, provider.URL), want)
 		}
 		expect.Equal(t, "calls", calls.Load(), wantCalls)
-		expect.Equal(t, "calls with a trace", traced.Load(), wantCalls)
+		expect.Equal(t, "calls with the trace of the caller", traced.Load(), wantCalls)
 		provider.Close()
 	}
 }
