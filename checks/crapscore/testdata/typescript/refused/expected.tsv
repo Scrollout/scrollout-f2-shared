@@ -1,0 +1,10 @@
+field-decision.ts	5	decision in the initial value of a field
+finally-break.ts	6	break inside finally
+finally-continue.ts	6	continue inside finally
+finally-decision.ts	5	decision inside finally
+finally-return.ts	5	return inside finally
+finally-throw.ts	5	throw inside finally
+optional-call.ts	2	optional call with a complex target
+static-block.ts	4	static block of a class
+syntax-fault.ts	2	syntax fault
+using.ts	2	using has no rule

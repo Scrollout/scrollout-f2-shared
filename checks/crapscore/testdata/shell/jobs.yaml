@@ -1,0 +1,20 @@
+# The scripts of this file are in "scripts/jobs.yaml/". Their order there is another one than here: the names follow the lines here.
+# The comment "# line: <n>" there gives the line here of the first line of the script. The lines before this comment are not part of it.
+services:
+  box:
+    image: example/tools
+    # <script 1>, complexity 2: ||.
+    command: [sh, -c, "sleep 1 || exit 1"]
+steps:
+  - name: Several lines
+    # <script 2>, complexity 3: if, for.
+    run: |
+      # Complexity 2: &&.
+      show() { [ -f "$1" ] && cat "$1"; }
+      if [ -f list ]; then
+        show list
+      fi
+      for name in one two; do echo "$name"; done
+  - name: One line
+    # <script 3>, complexity 1. <script 4>, complexity 2: the pattern.
+    run: awk '$1 != "" { print $1 }' list

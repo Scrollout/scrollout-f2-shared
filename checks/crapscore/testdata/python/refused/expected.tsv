@@ -1,0 +1,7 @@
+break_in_finally.py	6	break inside finally
+continue_in_finally.py	6	continue inside finally
+decision_in_finally.py	5	decision inside finally
+except_group.py	4	except* has no rule
+raise_in_finally.py	5	raise inside finally
+return_in_finally.py	5	return inside finally
+syntax_fault.py	2	syntax fault

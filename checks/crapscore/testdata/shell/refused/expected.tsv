@@ -1,0 +1,14 @@
+awk-syntax-fault.sh	3	syntax fault
+fall-through.sh	3	;& has no rule
+jq-function.sh	3	def in jq
+more-patterns.sh	3	;;& has no rule
+node-text.sh	3	program text for another interpreter: node
+perl-text.sh	2	program text for another interpreter: perl
+python-first-line.sh	3	program text for another interpreter: python3
+python-here-document.sh	3	program text for another interpreter: python3
+python-text.sh	3	program text for another interpreter: python
+select.sh	2	select has no rule
+syntax-fault.sh	3	syntax fault
+test-and.sh	2	-a inside [ ]
+test-or.sh	2	-o inside [ ]
+text-syntax-fault.sh	3	syntax fault

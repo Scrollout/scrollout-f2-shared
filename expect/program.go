@@ -40,7 +40,8 @@ func (s Start) Output(t testing.TB) string {
 	t.Helper()
 	command := exec.CommandContext(t.Context(), os.Args[0], s.Arguments...) //nolint:gosec // The test program itself.
 	// In a run that measures coverage, Go adds a warning to the output if it has no folder for its result.
-	command.Env = append([]string{runMain + "=yes", "GOCOVERDIR=" + t.TempDir()}, s.Settings...)
+	// In a run that measures the tested paths, the program writes its paths to the same folder as this test.
+	command.Env = append([]string{runMain + "=yes", "GOCOVERDIR=" + t.TempDir(), "CRAP_PATHS=" + os.Getenv("CRAP_PATHS")}, s.Settings...)
 	output, err := command.CombinedOutput()
 	if ended, found := errors.AsType[*exec.ExitError](err); !found || ended.ExitCode() != 1 {
 		t.Fatalf("%v ended with %v: %s", s.Arguments, err, output)

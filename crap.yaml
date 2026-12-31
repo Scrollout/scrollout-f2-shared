@@ -1,0 +1,28 @@
+# Settings of the check of the CRAP score: "make check-crap".
+# The first pattern that matches a file gives its kind. A file without a kind is a fault, and so is a pattern without a file.
+files:
+  - { pattern: "**/testdata/**", kind: none, reason: "Input of tests" }
+  - { pattern: "**/*.go", kind: go }
+  - { pattern: "**/*.sh", kind: shell }
+  - { pattern: "**/*.sql", kind: sql }
+  - { pattern: "Makefile", kind: make }
+  - { pattern: ".github/workflows/*", kind: yaml }
+  - { pattern: "tools/*.yaml", kind: none, reason: "Settings without a script" }
+  - { pattern: "crap.yaml", kind: none, reason: "Settings without a script" }
+  - { pattern: ".golangci.yml", kind: none, reason: "Settings without a script" }
+  - { pattern: ".sqlfluff", kind: none, reason: "Settings without a script" }
+  - { pattern: ".gitignore", kind: none, reason: "List of names" }
+  - { pattern: "**/go.mod", kind: none, reason: "List of versions" }
+  - { pattern: "**/go.sum", kind: none, reason: "List of checksums" }
+  - { pattern: "tools/limits.tsv", kind: none, reason: "List of limits" }
+  - { pattern: "*.md", kind: none, reason: "Text" }
+  - { pattern: "**/LICENSE", kind: none, reason: "Text" }
+
+groups:
+  - { name: go-shared, counts: true }
+  - { name: go-checks, counts: true }
+  - { name: fuzz-search, counts: false, reason: "Its input is different in each run" }
+  - { name: mutation-check, counts: false, reason: "It runs the same tests again, with changed conditions" }
+
+# A module above the limit without a deviation is a fault.
+deviations: []
