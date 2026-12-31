@@ -1,0 +1,118 @@
+90.00	9	0	not measured	plain.sh:32	decisions_inside	above
+72.00	8	0	not measured	awk.sh:35	<script 2>	above
+42.00	6	0	not measured	awk.sh:9	<script 1>	above
+42.00	6	0	not measured	awk.sh:49	<script 3>	above
+42.00	6	0	not measured	branches.sh:45	bash_conditions	above
+42.00	6	0	not measured	cases.sh:44	nested	above
+30.00	5	0	not measured	Dockerfile:16	<script 3>	within
+30.00	5	0	not measured	Makefile:19	<script 2>	within
+30.00	5	0	not measured	branches.sh:52	arithmetic	within
+30.00	5	0	not measured	embedded.sh:102	<script 11>	within
+30.00	5	0	not measured	loops.sh:46	nested_loops	within
+20.00	4	0	not measured	awk.sh:13	count	within
+20.00	4	0	not measured	branches.sh:21	several_branches	within
+20.00	4	0	not measured	branches.sh:40	condition_with_parts	within
+20.00	4	0	not measured	embedded.sh:41	<script 3>	within
+20.00	4	0	not measured	plain.sh:42	decisions_in_pipes	within
+12.00	3	0	not measured	Dockerfile:6	<script 1>	within
+12.00	3	0	not measured	Makefile:34	<script 5>	within
+12.00	3	0	not measured	branches.sh:34	list	within
+12.00	3	0	not measured	cases.sh:4	without_default	within
+12.00	3	0	not measured	cases.sh:12	with_default	within
+12.00	3	0	not measured	cases.sh:36	star_is_no_default	within
+12.00	3	0	not measured	defaults.sh:6	use_other_value	within
+12.00	3	0	not measured	defaults.sh:11	set_other_value	within
+12.00	3	0	not measured	defaults.sh:16	use_value_if_set	within
+12.00	3	0	not measured	defaults.sh:21	stop_if_absent	within
+12.00	3	0	not measured	defaults.sh:26	stop_without_text	within
+12.00	3	0	not measured	defaults.sh:36	nested_values	within
+12.00	3	0	not measured	defaults.sh:41	value_from_command	within
+12.00	3	0	not measured	defaults.sh:59	in_condition	within
+12.00	3	0	not measured	embedded.sh:47	<script 4>	within
+12.00	3	0	not measured	embedded.sh:59	<script 6>	within
+12.00	3	0	not measured	embedded.sh:77	<script 7>	within
+12.00	3	0	not measured	embedded.sh:85	<script 9>	within
+12.00	3	0	not measured	jobs.yaml:12	<script 2>	within
+12.00	3	0	not measured	loops.sh:1	<main>	within
+12.00	3	0	not measured	loops.sh:22	endless	within
+12.00	3	0	not measured	loops.sh:34	count_with_two_limits	within
+12.00	3	0	not measured	names.sh:45	fourth	within
+6.00	2	0	not measured	Dockerfile:20	<script 5>	within
+6.00	2	0	not measured	Makefile:40	<script 7>	within
+6.00	2	0	not measured	Makefile:48	<script 9>	within
+6.00	2	0	not measured	awk.sh:11	larger	within
+6.00	2	0	not measured	awk.sh:58	short_programs	within
+6.00	2	0	not measured	awk.sh:61	<script 5>	within
+6.00	2	0	not measured	awk.sh:69	larger#2	within
+6.00	2	0	not measured	branches.sh:14	one_branch	within
+6.00	2	0	not measured	cases.sh:21	several_patterns	within
+6.00	2	0	not measured	defaults.sh:52	in_text	within
+6.00	2	0	not measured	embedded.sh:1	<main>	within
+6.00	2	0	not measured	embedded.sh:26	<script 1>	within
+6.00	2	0	not measured	embedded.sh:39	text_for_sh	within
+6.00	2	0	not measured	embedded.sh:53	<script 5>	within
+6.00	2	0	not measured	embedded.sh:57	text_with_values	within
+6.00	2	0	not measured	embedded.sh:74	here_document_for_shell	within
+6.00	2	0	not measured	embedded.sh:79	<script 8>	within
+6.00	2	0	not measured	embedded.sh:82	ready#2	within
+6.00	2	0	not measured	embedded.sh:91	here_document_with_values	within
+6.00	2	0	not measured	embedded.sh:94	<script 10>	within
+6.00	2	0	not measured	embedded.sh:114	<script 13>	within
+6.00	2	0	not measured	embedded.sh:119	<script 14>	within
+6.00	2	0	not measured	embedded.sh:121	sign	within
+6.00	2	0	not measured	filters.sh:17	with_yq	within
+6.00	2	0	not measured	jobs.yaml:7	<script 1>	within
+6.00	2	0	not measured	jobs.yaml:13	show	within
+6.00	2	0	not measured	jobs.yaml:20	<script 4>	within
+6.00	2	0	not measured	loops.sh:7	over_list	within
+6.00	2	0	not measured	loops.sh:12	over_arguments	within
+6.00	2	0	not measured	loops.sh:17	wait_for_file	within
+6.00	2	0	not measured	loops.sh:29	count_up	within
+6.00	2	0	not measured	loops.sh:39	without_condition	within
+6.00	2	0	not measured	names.sh:12	inner	within
+6.00	2	0	not measured	names.sh:19	choose	within
+6.00	2	0	not measured	names.sh:25	show#2	within
+6.00	2	0	not measured	names.sh:30	second	within
+6.00	2	0	not measured	names.sh:40	first#2	within
+2.00	1	0	not measured	Dockerfile:12	<script 2>	within
+2.00	1	0	not measured	Dockerfile:19	<script 4>	within
+2.00	1	0	not measured	Makefile:15	<script 1>	within
+2.00	1	0	not measured	Makefile:30	<script 3>	within
+2.00	1	0	not measured	Makefile:34	<script 4>	within
+2.00	1	0	not measured	Makefile:38	<script 6>	within
+2.00	1	0	not measured	Makefile:44	<script 8>	within
+2.00	1	0	not measured	awk.sh:1	<main>	within
+2.00	1	0	not measured	awk.sh:7	with_functions	within
+2.00	1	0	not measured	awk.sh:25	show	within
+2.00	1	0	not measured	awk.sh:33	loops	within
+2.00	1	0	not measured	awk.sh:47	patterns	within
+2.00	1	0	not measured	awk.sh:60	<script 4>	within
+2.00	1	0	not measured	awk.sh:65	same_name	within
+2.00	1	0	not measured	awk.sh:67	<script 6>	within
+2.00	1	0	not measured	awk.sh:77	from_file	within
+2.00	1	0	not measured	branches.sh:1	<main>	within
+2.00	1	0	not measured	branches.sh:8	straight	within
+2.00	1	0	not measured	cases.sh:29	only_default	within
+2.00	1	0	not measured	defaults.sh:1	<main>	within
+2.00	1	0	not measured	defaults.sh:31	empty_values	within
+2.00	1	0	not measured	defaults.sh:46	other_forms	within
+2.00	1	0	not measured	embedded.sh:32	ready	within
+2.00	1	0	not measured	embedded.sh:36	<script 2>	within
+2.00	1	0	not measured	embedded.sh:45	text_in_container	within
+2.00	1	0	not measured	embedded.sh:66	no_text	within
+2.00	1	0	not measured	embedded.sh:99	write_programs	within
+2.00	1	0	not measured	embedded.sh:104	<script 12>	within
+2.00	1	0	not measured	filters.sh:1	<main>	within
+2.00	1	0	not measured	filters.sh:6	with_sed	within
+2.00	1	0	not measured	filters.sh:12	with_jq	within
+2.00	1	0	not measured	jobs.yaml:20	<script 3>	within
+2.00	1	0	not measured	names.sh:5	first	within
+2.00	1	0	not measured	names.sh:10	outer	within
+2.00	1	0	not measured	names.sh:22	show	within
+2.00	1	0	not measured	names.sh:35	third	within
+2.00	1	0	not measured	plain.sh:1	<main>	within
+2.00	1	0	not measured	plain.sh:7	add_nothing	within
+2.00	1	0	not measured	plain.sh:16	background_program	within
+2.00	1	0	not measured	plain.sh:23	groups	within
+2.00	1	0	not measured	plain.sh:49	leave	within
+2.00	1	0	not measured	plain.sh:55	data	within
