@@ -81,14 +81,15 @@ func TestWrongInput(t *testing.T) {
 	for name, test := range map[string]struct {
 		files  string
 		public []string
+		want   string
 	}{
-		"no file":       {"", []string{"example/gateway"}},
-		"absent file":   {"absent.txt\n", []string{"example/gateway"}},
-		"no repository": {"main.go\n", nil},
-		"no owner":      {"main.go\n", []string{"gateway"}},
+		"no file":       {"", []string{"example/gateway"}, "no file to check"},
+		"absent file":   {"main.go\nabsent.txt\nmain.go\n", []string{"example/gateway"}, "absent.txt"},
+		"no repository": {"main.go\n", nil, "name each public repository"},
+		"no owner":      {"main.go\n", []string{"gateway"}, `"gateway"`},
 	} {
-		if _, err := check(strings.NewReader(test.files), &bytes.Buffer{}, test.public); err == nil {
-			t.Errorf("%s: no error", name)
+		if _, err := check(strings.NewReader(test.files), &bytes.Buffer{}, test.public); err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s: got the error %v, want %s", name, err, test.want)
 		}
 	}
 }

@@ -88,11 +88,14 @@ func TestAPortWithACertificateRefusesOldTLSAndOtherCurves(t *testing.T) {
 		curve   tls.CurveID
 		isValid bool
 	}{
-		"hybrid":  {tls.VersionTLS13, tls.X25519MLKEM768, true},
-		"P-384":   {tls.VersionTLS12, tls.CurveP384, true},
-		"X25519":  {tls.VersionTLS13, tls.X25519, false},
-		"P-256":   {tls.VersionTLS12, tls.CurveP256, false},
-		"TLS 1.1": {tls.VersionTLS11, tls.CurveP384, false},
+		"hybrid":            {tls.VersionTLS13, tls.X25519MLKEM768, true},
+		"P-384":             {tls.VersionTLS12, tls.CurveP384, true},
+		"X25519":            {tls.VersionTLS13, tls.X25519, false},
+		"P-256":             {tls.VersionTLS12, tls.CurveP256, false},
+		"P-521":             {tls.VersionTLS13, tls.CurveP521, false},
+		"hybrid with P-256": {tls.VersionTLS13, tls.SecP256r1MLKEM768, false},
+		"hybrid with P-384": {tls.VersionTLS13, tls.SecP384r1MLKEM1024, false},
+		"TLS 1.1":           {tls.VersionTLS11, tls.CurveP384, false},
 	} {
 		config := trust(certificate)
 		config.MinVersion, config.MaxVersion, config.CurvePreferences = test.version, test.version, []tls.CurveID{test.curve}
