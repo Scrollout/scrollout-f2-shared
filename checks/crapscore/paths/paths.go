@@ -19,7 +19,8 @@ import (
 
 // Rows has the independent rows of each module, from all processes.
 type Rows struct {
-	modules map[source.Number]*matrix
+	// modules has the number of a module as a row has it, so no number of a row changes in a conversion.
+	modules map[int64]*matrix
 }
 
 // matrix has only the rows that are independent. So it has at most as many rows as columns.
@@ -37,9 +38,9 @@ type row struct {
 
 // New starts without a row.
 func New(modules []source.Module) (*Rows, error) {
-	all := make(map[source.Number]*matrix, len(modules))
+	all := make(map[int64]*matrix, len(modules))
 	for _, module := range modules {
-		all[module.Number] = &matrix{complexity: module.Complexity, columns: module.Columns()}
+		all[int64(module.Number)] = &matrix{complexity: module.Complexity, columns: module.Columns()}
 	}
 	if err := source.Parameter("modules", len(all) == len(modules), "each module needs a number of its own"); err != nil {
 		return nil, err
@@ -89,7 +90,7 @@ func (r *Rows) add(line string) error {
 		numbers = append(numbers, number)
 	}
 	module, counts := numbers[0], numbers[1:]
-	known, isKnown := r.modules[source.Number(module)]
+	known, isKnown := r.modules[module]
 	if !isKnown {
 		return fmt.Errorf("unknown module %d", module)
 	}
@@ -138,7 +139,7 @@ func (m *matrix) add(counts []int64) {
 
 // Tested gives the rank of all rows of a module, with exact numbers. Without a row, it is 0.
 func (r *Rows) Tested(module source.Number) (source.TestedPaths, error) {
-	known, isKnown := r.modules[module]
+	known, isKnown := r.modules[int64(module)]
 	if err := source.Parameter("module", isKnown, "no module has this number"); err != nil {
 		return 0, err
 	}
