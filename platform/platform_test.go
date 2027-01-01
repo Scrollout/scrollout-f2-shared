@@ -133,6 +133,14 @@ func TestOnlyALongStateIsDropped(t *testing.T) {
 	}
 }
 
+// entryOf reads one line of a log.
+func entryOf(t *testing.T, line string) map[string]any {
+	t.Helper()
+	var entry map[string]any
+	expect.NoError(t, json.Unmarshal([]byte(line), &entry))
+	return entry
+}
+
 func TestObserveLogsTheAnswerWithoutTheQuery(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
@@ -151,13 +159,9 @@ func TestObserveLogsTheAnswerWithoutTheQuery(t *testing.T) {
 		t.Fatalf("log = %q", out.String())
 	}
 	for _, line := range lines {
-		var entry map[string]any
-		if err := json.Unmarshal([]byte(line), &entry); err != nil {
-			t.Fatal(err)
-		}
-		if entry["traceId"] != knownTrace || entry["service"] != "test" {
-			t.Errorf("entry = %v", entry)
-		}
+		entry := entryOf(t, line)
+		expect.Equal(t, "traceId", entry["traceId"], knownTrace)
+		expect.Equal(t, "service", entry["service"], "test")
 	}
 	if !strings.Contains(lines[1], `"route":"GET /things/{name}","status":418`) {
 		t.Errorf("answer = %q", lines[1])
@@ -305,22 +309,16 @@ func TestAnErrorEntryNamesTheSender(t *testing.T) {
 		logger.ErrorContext(known, "known person")
 		logger.WarnContext(known, "own value", slog.String("sourceAddress", "x"), slog.String("account", "8"))
 	}), http.NotFound))
-	for _, forwarded := range []string{"", "192.0.2.6, 192.0.2.7"} {
+	for _, header := range []http.Header{{}, {"X-Forwarded-For": {"192.0.2.6, 192.0.2.7"}}} {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody)
 		request.RemoteAddr = "192.0.2.1:1234"
-		if forwarded != "" {
-			request.Header.Set("X-Forwarded-For", forwarded)
-		}
+		request.Header = header
 		handler.ServeHTTP(httptest.NewRecorder(), request)
 	}
 	logger.WarnContext(t.Context(), "no request")
 	var got []string
 	for text := range strings.Lines(out.String()) {
-		var entry map[string]any
-		if err := json.Unmarshal([]byte(text), &entry); err != nil {
-			t.Fatal(err)
-		}
-		if entry["msg"] != "request answered" {
+		if entry := entryOf(t, text); entry["msg"] != "request answered" {
 			got = append(got, fmt.Sprint(entry["msg"], " ", entry["sourceAddress"], " ", entry["account"], " ", strings.Count(text, "sourceAddress")))
 		}
 	}

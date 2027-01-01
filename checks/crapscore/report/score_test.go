@@ -85,30 +85,39 @@ func TestNecessaryPaths(t *testing.T) {
 		if got, canPass := scoreOf(t, complexity, 0, true).Missing(); !canPass || got != want {
 			t.Errorf("complexity %d: got %d and %t, want %d", complexity, got, canPass, want)
 		}
-		if want > 0 && scoreOf(t, complexity, want-1, true).IsWithin() {
-			t.Errorf("complexity %d is within the limit with only %d paths", complexity, want-1)
+		if want > 0 {
+			wantWithin(t, complexity, want-1, false)
 		}
-		if !scoreOf(t, complexity, want, true).IsWithin() {
-			t.Errorf("complexity %d is not within the limit with %d paths", complexity, want)
-		}
+		wantWithin(t, complexity, want, true)
+	}
+}
+
+func wantWithin(t *testing.T, complexity source.Complexity, tested source.TestedPaths, want bool) {
+	t.Helper()
+	if got := scoreOf(t, complexity, tested, true).IsWithin(); got != want {
+		t.Errorf("complexity %d with %d tested paths: within the limit is %t, want %t", complexity, tested, got, want)
 	}
 }
 
 // The comparison and the text agree with exact fractions. So no score above 30 shows as 30.00.
 func TestEachScoreIsExact(t *testing.T) {
 	t.Parallel()
-	limit := big.NewRat(30, 1)
 	for complexity := range int64(highest) {
 		for tested := range complexity + 2 {
-			untested := complexity + 1 - tested
-			exact := big.NewRat(untested*untested*untested, complexity+1)
-			_ = exact.Add(exact, big.NewRat(complexity+1, 1))
-			score := scoreOf(t, source.Complexity(complexity+1), source.TestedPaths(tested), true)
-			isWithin := exact.Cmp(limit) <= 0
-			if score.IsWithin() != isWithin || score.String() != exact.FloatString(2) || !isWithin && score.String() == "30.00" {
-				t.Fatalf("complexity %d, tested paths %d: got %s and %t, want %s", complexity+1, tested, score, score.IsWithin(), exact)
-			}
+			wantExactScore(t, complexity+1, tested)
 		}
+	}
+}
+
+func wantExactScore(t *testing.T, complexity, tested int64) {
+	t.Helper()
+	untested := complexity - tested
+	exact := big.NewRat(untested*untested*untested, complexity)
+	_ = exact.Add(exact, big.NewRat(complexity, 1))
+	score := scoreOf(t, source.Complexity(complexity), source.TestedPaths(tested), true)
+	isWithin := exact.Cmp(big.NewRat(30, 1)) <= 0
+	if score.IsWithin() != isWithin || score.String() != exact.FloatString(2) || !isWithin && score.String() == "30.00" {
+		t.Fatalf("complexity %d, tested paths %d: got %s and %t, want %s", complexity, tested, score, score.IsWithin(), exact)
 	}
 }
 

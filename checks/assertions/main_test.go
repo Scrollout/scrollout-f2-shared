@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,17 +29,24 @@ func TestEachWrongAssertionIsReported(t *testing.T) {
 	// want finds the wanted faults in the comments of a file: line and a part of the text.
 	want := regexp.MustCompile(`// want: (.+)$`)
 	for index, line := range strings.Split(string(content), "\n") {
-		place := fmt.Sprintf("example.go:%d:", index+1)
-		found := slices.IndexFunc(faults, func(fault string) bool { return strings.Contains(fault, place) })
-		text := want.FindStringSubmatch(line)
-		switch {
-		case len(text) == 0 && found >= 0:
+		_, text, _ := strings.Cut(want.FindString(line), ": ")
+		wantFault(t, faults, index+1, text)
+	}
+}
+
+// wantFault looks for the fault of one line of the example. Without a text, the line must have no fault.
+func wantFault(t *testing.T, faults []string, line int, text string) {
+	t.Helper()
+	place := fmt.Sprintf("example.go:%d:", line)
+	found := slices.IndexFunc(faults, func(fault string) bool { return strings.Contains(fault, place) })
+	if text == "" {
+		if found >= 0 {
 			t.Errorf("not wanted: %s", faults[found])
-		case len(text) > 0 && (found < 0 || !strings.Contains(faults[found], text[1])):
-			t.Errorf("line %d: no fault with %q in %q", index+1, text[1], faults)
-		default:
-			// The line and the faults agree.
 		}
+		return
+	}
+	if found < 0 || !strings.Contains(faults[found], text) {
+		t.Errorf("line %d: no fault with %q in %q", line, text, faults)
 	}
 }
 
@@ -102,5 +110,30 @@ func TestAModuleThatDoesNotCompileIsRefused(t *testing.T) {
 	}
 	if found, err := measure(folder); err == nil {
 		t.Errorf("got %+v, want an error", found)
+	}
+}
+
+func TestRun(t *testing.T) {
+	t.Parallel()
+	limits := filepath.Join(t.TempDir(), "limits.tsv")
+	if err := os.WriteFile(limits, []byte("other\t0\nexample\t2\nabsent\t0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{limits, "testdata/other"}); err != nil {
+		t.Errorf("a module without a fault: %v", err)
+	}
+	for name, test := range map[string]struct {
+		arguments []string
+		want      string
+	}{
+		"no folder":           {[]string{limits}, "usage: assertions "},
+		"no file with limits": {[]string{"testdata/limits.tsv", "testdata/other"}, "testdata/limits.tsv"},
+		"no limit":            {[]string{limits, "testdata"}, "the module testdata has no limit"},
+		"absent folder":       {[]string{limits, "testdata/absent"}, "no such file or directory"},
+		"wrong assertions":    {[]string{limits, "testdata/example"}, "example.go:"},
+	} {
+		if err := run(test.arguments); err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s: got %v, want %q", name, err, test.want)
+		}
 	}
 }

@@ -163,16 +163,20 @@ func TestOtherErrorsDoNotOpenTheGuard(t *testing.T) {
 		}
 	}
 	for range 10 {
-		caller, goAway := context.WithCancel(t.Context())
-		later := time.AfterFunc(10*time.Millisecond, goAway)
-		err := guard.Ask(caller, func(ctx context.Context) error { return silent.Connect(ctx, owner, database.Name()) })
-		// During the connection, the driver gives the same type of error as for a PostgreSQL that is away.
-		if !errors.Is(err, context.Canceled) || !postgres.IsAway(err) {
-			t.Errorf("a caller that goes away got %v", err)
-		}
-		_ = later.Stop()
+		goAway(t, guard, func(ctx context.Context) error { return silent.Connect(ctx, owner, database.Name()) })
 	}
 	expect.NoError(t, guard.Ask(t.Context(), func(ctx context.Context) error { return database.Connect(ctx, owner, database.Name()) }))
+}
+
+// goAway is a caller that goes away during the connection. Then, the driver gives the same type of error as for a PostgreSQL that is away.
+func goAway(t *testing.T, guard *postgres.Guard, connect func(ctx context.Context) error) {
+	t.Helper()
+	caller, leave := context.WithCancel(t.Context())
+	later := time.AfterFunc(10*time.Millisecond, leave)
+	if err := guard.Ask(caller, connect); !errors.Is(err, context.Canceled) || !postgres.IsAway(err) {
+		t.Errorf("a caller that goes away got %v", err)
+	}
+	_ = later.Stop()
 }
 
 // Without the time limit of the driver, a frozen PostgreSQL holds the request.

@@ -9,11 +9,22 @@ import (
 	"time"
 )
 
+// limits are the ones of the waits at one place. The longest wait is above the first value, and at most the second one.
+type limits struct{ above, atMost time.Duration }
+
+func (want limits) check(t *testing.T, number int, waits []time.Duration) {
+	t.Helper()
+	shortest, longest := slices.Min(waits), slices.Max(waits)
+	if shortest < 0 || shortest >= time.Second || longest <= want.above || longest > want.atMost {
+		t.Errorf("wait %d is from %v to %v, want from 0 to between %v and %v", number, shortest, longest, want.above, want.atMost)
+	}
+}
+
 func TestBackoffGrowsToItsLimit(t *testing.T) {
 	t.Parallel()
 	backoff := Backoff{First: time.Second, Max: 5 * time.Second}
 	// The waits are random. In 200 rounds, the longest one at each place is in practice always above the first value.
-	want := []struct{ above, atMost time.Duration }{
+	want := []limits{
 		{0, time.Second},
 		{time.Second, 2 * time.Second},
 		{2 * time.Second, 4 * time.Second},
@@ -28,10 +39,7 @@ func TestBackoffGrowsToItsLimit(t *testing.T) {
 		backoff.Reset()
 	}
 	for place, limit := range want {
-		shortest, longest := slices.Min(waits[place]), slices.Max(waits[place])
-		if shortest < 0 || shortest >= time.Second || longest <= limit.above || longest > limit.atMost {
-			t.Errorf("wait %d is from %v to %v, want from 0 to between %v and %v", place+1, shortest, longest, limit.above, limit.atMost)
-		}
+		limit.check(t, place+1, waits[place])
 	}
 }
 

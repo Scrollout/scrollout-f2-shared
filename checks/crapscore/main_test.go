@@ -137,6 +137,21 @@ func wantResult(t *testing.T, got result, code int, faults ...string) {
 	}
 }
 
+func wantContent(t *testing.T, want string, parts ...string) {
+	t.Helper()
+	if got := contentOf(t, parts...); got != want {
+		t.Errorf("%s: got the content %q, want %q", filepath.Join(parts...), got, want)
+	}
+}
+
+func wantEmptyFolder(t *testing.T, parts ...string) {
+	t.Helper()
+	folder := filepath.Join(parts...)
+	if entries, err := os.ReadDir(folder); err != nil || len(entries) > 0 {
+		t.Errorf("the folder %s is not an empty one: %v, %v", folder, entries, err)
+	}
+}
+
 func TestWrongArguments(t *testing.T) {
 	t.Parallel()
 	folder := example().write(t)
@@ -198,27 +213,24 @@ func TestInstrument(t *testing.T) {
 		t.Errorf("got the modules %v, want %v", found, want)
 	}
 	for _, name := range []string{"paths", "passed"} {
-		if entries, err := os.ReadDir(filepath.Join(folder, out, name)); err != nil || len(entries) > 0 {
-			t.Errorf("the folder %s is not an empty one: %v, %v", name, entries, err)
-		}
+		wantEmptyFolder(t, folder, out, name)
 	}
 }
 
 // The copy has each file. Only the files of a measured language change, and the original never does.
 func TestCopyOfTheRepository(t *testing.T) {
 	t.Parallel()
+	// permission is the one of a program.
+	const permission = 0o700
 	files := example()
 	folder := files.write(t)
-	program := filepath.Join(folder, "tools", "a.sh")
-	if err := os.Chmod(program, 0o700); err != nil { //nolint:gosec // G302: the test needs a program.
+	if err := os.Chmod(filepath.Join(folder, "tools", "a.sh"), permission); err != nil { //nolint:gosec // G302: the test needs a program.
 		t.Fatal(err)
 	}
 	wantResult(t, instrumentAll(t, folder, "--recorder", "go=recorder.txt"), 0)
 	tree := filepath.Join(folder, out, "tree")
 	for file, content := range files {
-		if contentOf(t, folder, file) != content {
-			t.Errorf("the original of %s changed", file)
-		}
+		wantContent(t, content, folder, file)
 		if isEqual := contentOf(t, tree, file) == content; isEqual == (file == "main.go") {
 			t.Errorf("%s in the copy: equal to the original is %t", file, isEqual)
 		}
@@ -226,11 +238,15 @@ func TestCopyOfTheRepository(t *testing.T) {
 	if !strings.Contains(contentOf(t, tree, "main.go"), `"example.org/a/craprecorder"`) {
 		t.Error("the changed file does not import the recorder")
 	}
-	if got := contentOf(t, tree, "craprecorder", "recorder.txt"); got != files["recorder.txt"] {
-		t.Errorf("got the recorder %q", got)
-	}
-	if entry, err := os.Stat(filepath.Join(tree, "tools", "a.sh")); err != nil || entry.Mode().Perm() != 0o700 {
-		t.Errorf("the program in the copy: %v, error %v", entry, err)
+	wantContent(t, files["recorder.txt"], tree, "craprecorder", "recorder.txt")
+	wantPermission(t, permission, tree, "tools", "a.sh")
+}
+
+func wantPermission(t *testing.T, want fs.FileMode, parts ...string) {
+	t.Helper()
+	file := filepath.Join(parts...)
+	if entry, err := os.Stat(file); err != nil || entry.Mode().Perm() != want {
+		t.Errorf("%s: got %v, error %v, want the permission %v", file, entry, err, want)
 	}
 }
 
@@ -263,24 +279,26 @@ func TestRecorderInTheList(t *testing.T) {
 	got := instrumentAll(t, folder, "--recorder", "go=tools/recorder.go", "--recorder", "python=tools/recorder.py", "--recorder", "python=tools/more.py")
 	wantResult(t, got, 0)
 	for _, file := range []string{"tools/recorder.go", "tools/recorder.py", "tools/more.py"} {
-		if contentOf(t, folder, out, "tree", file) != files[file] {
-			t.Errorf("the recorder %s changed", file)
-		}
+		wantContent(t, files[file], folder, out, "tree", file)
 	}
 	for _, name := range []string{"recorder.py", "more.py"} {
-		if contentOf(t, folder, out, "recorder", name) != files["tools/"+name] {
-			t.Errorf("the copy of %s is not the original", name)
-		}
+		wantContent(t, files["tools/"+name], folder, out, "recorder", name)
 	}
-	var measured []string
-	for _, module := range modulesOf(t, folder) {
-		if module.Measured {
-			measured = append(measured, module.File)
-		}
-	}
-	if want := []string{"main.go", "main.go"}; !slices.Equal(measured, want) {
+	if measured, want := measuredFiles(t, folder), []string{"main.go", "main.go"}; !slices.Equal(measured, want) {
 		t.Errorf("measured: got %q, want %q", measured, want)
 	}
+}
+
+// measuredFiles gives the file of each measured module.
+func measuredFiles(t *testing.T, folder string) []string {
+	t.Helper()
+	var files []string
+	for _, module := range modulesOf(t, folder) {
+		if module.Measured {
+			files = append(files, module.File)
+		}
+	}
+	return files
 }
 
 func TestMissingRecorder(t *testing.T) {
@@ -431,17 +449,21 @@ func TestReportOnly(t *testing.T) {
 	folder := files.write(t)
 	const line = "a.sh:1 f: score 42.00, complexity 6, coverage not measured. A split is necessary.\n"
 	for code, arguments := range [][]string{{"--report-only"}, nil} {
-		if got := startReport(folder, arguments...); got.code != code || !strings.Contains(got.output, line) {
-			t.Errorf("%q: want the exit code %d, got %+v", arguments, code, got)
-		}
+		wantReport(t, startReport(folder, arguments...), code, line)
 	}
 	write(t, folder, "crap.yaml", settings+"deviations:\n  - { file: a.sh, name: gone, rule: XXXI, circumstances: a, reason: b, precautions: c, "+
 		"locations: [a.sh, b.sh, ../"+filepath.Base(folder)+"/a.sh] }\n")
 	got := startReport(folder, "--report-only")
 	for _, want := range []string{"no module has this file and name\n", "the location b.sh does not exist\n", "/a.sh does not exist\n"} {
-		if got.code != 1 || !strings.Contains(got.output, want) {
-			t.Errorf("want the exit code 1 and %q, got %+v", want, got)
-		}
+		wantReport(t, got, 1, want)
+	}
+}
+
+// wantReport looks for one text in the output of "report".
+func wantReport(t *testing.T, got result, code int, text string) {
+	t.Helper()
+	if got.code != code || !strings.Contains(got.output, text) {
+		t.Errorf("want the exit code %d and %q, got %+v", code, text, got)
 	}
 }
 

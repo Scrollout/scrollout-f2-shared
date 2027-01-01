@@ -412,8 +412,14 @@ func TestReadScripts(t *testing.T) {
 	if got, err := source.ReadScripts(folder, "absent.yml"); err != nil || len(got) > 0 {
 		t.Errorf("without a script: error %v, got %v", err, got)
 	}
-	if _, err := source.ReadScripts(folder, "c.yml"); err == nil || !strings.Contains(err.Error(), "notes.md") {
-		t.Errorf("other file: got the error %v", err)
+	_, fault := source.ReadScripts(folder, "c.yml")
+	wantError(t, fault, "notes.md")
+}
+
+func wantError(t *testing.T, err error, text string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), text) {
+		t.Errorf("got the error %v, want one with %q", err, text)
 	}
 }
 
