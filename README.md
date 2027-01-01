@@ -34,6 +34,9 @@ It also shows the share of the statements that the tests run. It must be at leas
 
 ## Release
 
-- Use [semantic versioning](https://semver.org).
-- Set two tags on the same commit: `v<version>` and `checks/v<version>`.
-- Then update the version in each service.
+1. Merge the change into `main`.
+2. Run `git fetch --tags` and `git tag --sort=-creatordate` to find the newest version.
+3. Choose the next version. Use [semantic versioning](https://semver.org).
+4. Set two tags on the merge commit in `main`: `v<version>` and `checks/v<version>`.
+5. Push both tags.
+6. In the [gateway](https://github.com/Scrollout/scrollout-f2-gateway), update the version in each `go.mod` that uses this repository, also in `tools/`.
