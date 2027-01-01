@@ -54,8 +54,8 @@ cat "${tests}"
 
 # The share of the statements that the tests run. The mutation check says if the tests also see a fault.
 table=$(go tool cover -func=/cache/coverage/shared.out)
-step "coverage: shared code: ${table##*[[:space:]]} of the statements"
-step "coverage: checks: ${checks_table##*[[:space:]]} of the statements"
+step "coverage: shared code: ${table##*[[:space:]]} of the statements of Go"
+step "coverage: checks: ${checks_table##*[[:space:]]} of the statements of Go"
 
 step "the coverage reaches its limit"
 for share in "${table##*[[:space:]]}" "${checks_table##*[[:space:]]}"; do tools/check-coverage.sh "${share}"; done
