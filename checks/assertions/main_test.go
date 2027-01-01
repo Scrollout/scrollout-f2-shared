@@ -46,9 +46,9 @@ func TestEachWrongAssertionIsReported(t *testing.T) {
 func TestTheDensityIsTheAverageOfAllFunctions(t *testing.T) {
 	t.Parallel()
 	found := measured(t)
-	// 13 functions of example.go, and Require.
-	if found.functions != 14 || found.assertions != 28 {
-		t.Errorf("got %d assertions in %d functions, want 28 in 14", found.assertions, found.functions)
+	// 14 functions of example.go, and Require.
+	if found.functions != 15 || found.assertions != 34 {
+		t.Errorf("got %d assertions in %d functions, want 34 in 15", found.assertions, found.functions)
 	}
 }
 
@@ -72,6 +72,31 @@ func TestTheDensityMustReachItsLimitAndTheLimitFollowsIt(t *testing.T) {
 		err := checkLimit(result{functions: test.functions, assertions: test.assertions}, test.limit)
 		if (err == nil) != (test.want == "") || err != nil && !strings.Contains(err.Error(), test.want) {
 			t.Errorf("%s: got %v, want %q", name, err, test.want)
+		}
+	}
+}
+
+func TestTheCheckOfAModule(t *testing.T) {
+	t.Parallel()
+	limits := t.TempDir() + "/limits.tsv"
+	if err := os.WriteFile(limits, []byte("example\t2\nother\t0\nabsent\t0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, test := range map[string]struct {
+		arguments    []string
+		output, want string
+	}{
+		"good module":      {[]string{limits, "testdata/other"}, "0 assertions in 1 functions: 0.00 for each. Limit: 0.00, goal: 2.\n", ""},
+		"wrong assertions": {[]string{limits, "testdata/example"}, "34 assertions in 15 functions: 2.27 for each. Limit: 2.00, goal: 2.\n", "is never nil"},
+		"no limit":         {[]string{limits, "testdata"}, "", "testdata has no limit"},
+		"no module":        {[]string{limits, "testdata/absent"}, "", "no such file"},
+		"no limits":        {[]string{limits + "x", "testdata/other"}, "", "no such file"},
+		"one argument":     {[]string{limits}, "", "usage: assertions"},
+	} {
+		var out strings.Builder
+		err := run(test.arguments, &out)
+		if out.String() != test.output || (err == nil) != (test.want == "") || err != nil && !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s: output %q, error %v", name, &out, err)
 		}
 	}
 }

@@ -106,4 +106,17 @@ func outside(count int) error {
 	)
 }
 
+// The same text again, but another value: each write is to a part of a variable.
+func changed(q *queue, items []string, count *int) error {
+	err := errors.Join(
+		platform.Parameter("a", q.taken > 0, "x"), platform.Parameter("b", items[0] != "", "x"), platform.Parameter("c", *count > 0, "x"),
+	)
+	q.taken = 1
+	items[0] = "a"
+	*count = 1
+	return errors.Join(
+		err, platform.Parameter("a", q.taken > 0, "x"), platform.Parameter("b", items[0] != "", "x"), platform.Parameter("c", *count > 0, "x"),
+	)
+}
+
 func none() { platform.Require(nil) }

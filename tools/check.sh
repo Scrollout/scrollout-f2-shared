@@ -52,10 +52,13 @@ wait "${run}" || result=$?
 cat "${tests}"
 ((result == 0)) || exit "${result}"
 
-# The share of the statements that the tests run. No limit: the mutation check says if the tests also see a fault.
+# The share of the statements that the tests run. The mutation check says if the tests also see a fault.
 table=$(go tool cover -func=/cache/coverage/shared.out)
 step "coverage: shared code: ${table##*[[:space:]]} of the statements"
 step "coverage: checks: ${checks_table##*[[:space:]]} of the statements"
+
+step "the coverage reaches its limit"
+for share in "${table##*[[:space:]]}" "${checks_table##*[[:space:]]}"; do tools/check-coverage.sh "${share}"; done
 
 step "fuzz test of the trace header"
 go test -run '^$' -fuzz '^FuzzParseParent$' -fuzztime 5s ./platform
