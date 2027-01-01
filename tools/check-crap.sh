@@ -27,4 +27,4 @@ test_group go-shared .
 test_group go-checks checks
 
 # The report writes the first line of this step.
-"${out}/crapscore" report --config crap.yaml --in "${out}" --report-only
+"${out}/crapscore" report --config crap.yaml --in "${out}"

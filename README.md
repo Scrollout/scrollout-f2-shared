@@ -12,7 +12,7 @@ Each service takes a fixed version of it, as any other dependency.
 | `postgres` | Sends the text of `.sql` files, migrates the tables, circuit breaker |
 | `postgrestest`, `expect` | Only for tests: a database for each test, and helpers |
 
-The module `checks` has four programs for the static analysis, and one for the summary of the mutation check:
+The module `checks` has five programs for the static analysis, and one for the summary of the mutation check:
 
 | Program | Finds |
 |---|---|
@@ -20,6 +20,7 @@ The module `checks` has four programs for the static analysis, and one for the s
 | `ignoredvalues` | Ignored return values without `_ =` |
 | `privatelinks` | Links that only insiders can open: another repository of the owner, or an internal address |
 | `sqltext` | SQL text outside of `.sql` files |
+| `crapscore` | Functions whose complexity is too high for their tested paths: a CRAP score above 30 |
 | `mutationsummary` | Conditions that no test checks, as a table in Markdown |
 
 ## Work on it
@@ -29,6 +30,16 @@ The machine needs only Docker and `make`.
 ```bash
 make check
 ```
+
+### CRAP score
+
+`make check-crap` calculates the CRAP (Change Risk Anti-Patterns) score of each function: complexity² × (1 − coverage)³ + complexity.
+The coverage is the number of tested basis paths divided by the complexity. The tests run in a changed copy that records each decision.
+
+- **A score above 30 fails the check.** The output names the function and the missing paths. Add a test for another path, or split the function.
+- **Shell, awk, and SQL have no measured coverage.** So their complexity can be at most 5.
+- **`crap.yaml`** has the kind of each file, the groups of tests that count, and the accepted deviations. If you add a new kind of file, add a pattern for it.
+- **All scores** are in `.cache/crap/report.tsv`.
 
 ## Release
 

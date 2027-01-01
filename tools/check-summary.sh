@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints a summary in Markdown from the output of "make check": tools/check-summary.sh <log file>
 # Each step prints a line "== <step>". A target ends at its first step that fails, and make then names the target.
+# tools/crap-summary.sh prints the CRAP scores.
 set -euo pipefail
 
 sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
@@ -49,15 +50,15 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
   }
 
   function is_scores(i) { return names[i] == "crap: scores" }
-  # At most the last 60 lines. The scores have one line for each module above the limit and for each deviation, so all of them stay.
+  # At most the last 60 lines.
   function print_output(i,    count, lines, j) {
     count = split(output[i], lines, "\n")
     print "\n### " names[i] "\n\n``````text"
-    for (j = (count > 60 && !is_scores(i) ? count - 60 : 1); j <= count; j++) if (lines[j] != "") print lines[j]
+    for (j = (count > 60 ? count - 60 : 1); j <= count; j++) if (lines[j] != "") print lines[j]
     print "``````"
   }
   function print_outputs(    i) {
-    for (i = 1; i <= steps; i++) if (i in failed || is_scores(i)) print_output(i)
+    for (i = 1; i <= steps; i++) if (i in failed && !is_scores(i)) print_output(i)
   }
 
   /^== / { begin(substr($0, 4)); next }
@@ -70,3 +71,5 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
     if (is_stopped()) print "\nThe run stopped before its end. See the log of the job."
     print_outputs()
   }'
+
+tools/crap-summary.sh "$1"
