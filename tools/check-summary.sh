@@ -9,6 +9,12 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
     if (!complete && !failures && i == steps) return "❔ not finished"
     return "✅ passed"
   }
+  # A line "== coverage: <module>: <share> of the <unit>" is a row of this table, not a step.
+  function print_coverage(    i) {
+    if (!modules) return
+    print "\n### Coverage of the fast tests\n\n| Module | Share | Of |\n|---|---:|---|"
+    for (i = 1; i <= modules; i++) print coverage[i]
+  }
   # At most the last 60 lines.
   function print_output(i,    count, lines, j) {
     count = split(output[i], lines, "\n")
@@ -17,6 +23,17 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
     print "``````"
   }
 
+  /^== coverage: / {
+    share = $0
+    sub(/^== coverage: [^:]*: /, "", share)
+    name = substr($0, 14)
+    sub(/: .*/, "", name)
+    of = share
+    sub(/ .*/, "", share)
+    sub(/^[^ ]* of the /, "", of)
+    coverage[++modules] = "| **" name "** | " share " | " of " |"
+    next
+  }
   /^== / { names[++steps] = substr($0, 4); part = steps; next }
   function target_of(step) { return step == "ShellCheck" || step == "SQLFluff" ? step : "Go" }
   /^make(\[[0-9]+\])?: \*\*\* \[.*: check-(go|shell|sql)\] Error/ {
@@ -40,6 +57,7 @@ sed 's/\x1b\[[0-9;]*m//g' "$1" | awk '
     print (complete ? "## ✅ All checks passed" : "## ❌ The checks failed") "\n"
     print "| Step | Result |\n|---|---|"
     for (i = 1; i <= steps; i++) print "| " names[i] " | " result_of(i) " |"
+    print_coverage()
     if (!complete && !failures) print "\nThe run stopped before its end. See the log of the job."
     for (i = 1; i <= steps; i++) if (i in failed) print_output(i)
   }'
