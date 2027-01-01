@@ -19,14 +19,18 @@ import (
 	"strings"
 )
 
-func main() {
-	found, err := check(os.Stdin, os.Stderr, os.Args[1:])
+func main() { os.Exit(start(os.Stdin, os.Stderr, os.Args[1:])) }
+
+// start gives the exit code.
+func start(names io.Reader, report io.Writer, public []string) int {
+	found, err := check(names, report, public)
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
+		_, _ = fmt.Fprintln(report, err)
 	}
 	if err != nil || found > 0 {
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 // check gives the number of links that are not public.

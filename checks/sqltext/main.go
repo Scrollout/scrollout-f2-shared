@@ -25,14 +25,18 @@ type finding struct {
 	text string
 }
 
-func main() {
-	found, err := check(os.Stdin, os.Stderr)
+func main() { os.Exit(start(os.Stdin, os.Stderr)) }
+
+// start gives the exit code.
+func start(names io.Reader, report io.Writer) int {
+	found, err := check(names, report)
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
+		_, _ = fmt.Fprintln(report, err)
 	}
 	if err != nil || found > 0 {
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 // check gives the number of places with SQL. A long statement can count more than once.

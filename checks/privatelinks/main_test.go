@@ -75,6 +75,31 @@ func TestReport(t *testing.T) {
 	}
 }
 
+// Without the right exit code, the check would pass in spite of its findings.
+func TestTheExitCode(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	for name, content := range map[string]string{"good": "https://example.org/\n", "private": "http://10.1.2.3/\n"} {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for file, test := range map[string]struct {
+		report string
+		code   int
+	}{
+		"good":    {"", 0},
+		"private": {"not public: 10.1.2.3", 1},
+		"absent":  {"no such file", 1},
+	} {
+		var report bytes.Buffer
+		code := start(strings.NewReader(filepath.Join(folder, file)), &report, []string{"example/gateway"})
+		if code != test.code || !strings.Contains(report.String(), test.report) || (test.report == "") != (report.Len() == 0) {
+			t.Errorf("%s: exit code %d, report %q", file, code, &report)
+		}
+	}
+}
+
 // A wrong list must not look like a good result.
 func TestWrongInput(t *testing.T) {
 	t.Parallel()

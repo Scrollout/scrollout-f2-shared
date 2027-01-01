@@ -9,6 +9,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -22,13 +23,13 @@ const (
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(arguments []string) error {
+func run(arguments []string, out io.Writer) error {
 	if len(arguments) != 2 {
 		return errors.New("usage: assertions <file with the limits> <folder of the module>")
 	}
@@ -48,7 +49,7 @@ func run(arguments []string) error {
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Printf("%d assertions in %d functions: %.2f for each. Limit: %.2f, goal: %d.\n",
+	_, _ = fmt.Fprintf(out, "%d assertions in %d functions: %.2f for each. Limit: %.2f, goal: %d.\n",
 		found.assertions, found.functions, found.density(), limit, goal)
 	err = checkLimit(found, limit)
 	for _, fault := range found.faults {

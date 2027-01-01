@@ -30,7 +30,7 @@ The machine needs only Docker and `make`.
 make check
 ```
 
-It also shows the share of the statements that the tests run. `go tool cover` reads the details from `.cache/go/coverage/`.
+It also shows the share of the statements that the tests run. It must be at least 90%. `go tool cover` reads the details from `.cache/go/coverage/`.
 
 ## Release
 
