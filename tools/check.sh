@@ -54,7 +54,8 @@ cat "${tests}"
 
 # The share of the statements that the tests run. No limit: the mutation check says if the tests also see a fault.
 table=$(go tool cover -func=/cache/coverage/shared.out)
-step "coverage: ${table##*[[:space:]]} of the statements, and ${checks_table##*[[:space:]]} in the module checks"
+step "coverage: shared code: ${table##*[[:space:]]} of the statements"
+step "coverage: checks: ${checks_table##*[[:space:]]} of the statements"
 
 step "fuzz test of the trace header"
 go test -run '^$' -fuzz '^FuzzParseParent$' -fuzztime 5s ./platform
