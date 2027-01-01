@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Scrollout/scrollout-f2-shared/assert"
@@ -62,6 +63,24 @@ func TestPortIsANumberOfTheEnvironment(t *testing.T) {
 		if got != want || (err == nil) != (want != "") {
 			t.Errorf("port %q: %q, %v", value, got, err)
 		}
+	}
+}
+
+// A wrong header must not end the trace: the request gets a new one.
+func TestEachCallHasATrace(t *testing.T) {
+	t.Parallel()
+	for name, header := range map[string]http.Header{
+		"no header": {}, "wrong header": {"Traceparent": {"00-x"}}, "two headers": {"Traceparent": {knownParent, knownParent}},
+	} {
+		passed := make(http.Header)
+		TraceFromHeader(header).setHeader(passed)
+		if trace, valid := parseParent(passed.Get("Traceparent")); !valid || trace.TraceID() == knownTrace {
+			t.Errorf("%s: the next service gets %q", name, passed.Get("Traceparent"))
+		}
+	}
+	sent := PassTrace(httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody))
+	if _, valid := parseParent(sent.Header.Get("Traceparent")); !valid {
+		t.Errorf("a call outside a request has the header %q", sent.Header.Get("Traceparent"))
 	}
 }
 
@@ -258,6 +277,40 @@ func TestServiceStopsAfterAFault(t *testing.T) {
 	if err := service.Run(t.Context()); !errors.Is(err, fault) {
 		t.Errorf("Run = %v", err)
 	}
+}
+
+// A task that ends without an error does its work no more, so the platform must start the service again.
+func TestATaskThatEndsTooEarlyStopsTheService(t *testing.T) {
+	t.Parallel()
+	service := expect.Must(NewService(slog.New(slog.DiscardHandler), freeAddress(t)))
+	expect.NoError(t, service.Go(func(context.Context) error { return nil }))
+	if err := service.Run(t.Context()); err == nil || !strings.Contains(err.Error(), "ended too early") {
+		t.Errorf("Run = %v", err)
+	}
+}
+
+// A task that does not stop must not stop the end of the process, and the faults of the other parts stay in the result.
+func TestTheWaitForTheEndOfEachPartHasALimit(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		fault := errors.New("fault")
+		results := make(chan error, 1)
+		results <- fault
+		began := time.Now()
+		err := collect(results, 2, 20*time.Second)
+		if !errors.Is(err, fault) || !strings.Contains(err.Error(), "did not stop in time") {
+			t.Errorf("collect = %v", err)
+		}
+		expect.Equal(t, "wait", time.Since(began), 20*time.Second)
+	})
+}
+
+// A port that stops working is a fault, and only an orderly stop is none.
+func TestOnlyAClosedServerIsNoFault(t *testing.T) {
+	t.Parallel()
+	fault := errors.New("fault")
+	expect.Equal(t, "closed server", ignoreClosed(http.ErrServerClosed), error(nil))
+	expect.Equal(t, "fault of a port", ignoreClosed(fault), fault)
 }
 
 // A failed assertion in a task must not end the process at once: the other parts still end in order.

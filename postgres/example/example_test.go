@@ -29,6 +29,10 @@ var (
 	addThing embed.FS
 	//go:embed add_a.sql
 	addA string
+	//go:embed broken/*.sql
+	broken embed.FS
+	//go:embed no_half.sql
+	noHalf string
 	//go:embed find_things.sql
 	findThings embed.FS
 )
@@ -268,4 +272,24 @@ func TestWrongParametersAreRefused(t *testing.T) {
 	if err := postgres.Migrate(t.Context(), logger, "port=s3cret", files()); err == nil || strings.Contains(err.Error(), "s3cret") {
 		t.Errorf("a wrong address gave %v", err)
 	}
+}
+
+// The old version of the service still uses the tables, so a migration that fails must change nothing.
+func TestAMigrationThatFailsChangesNothing(t *testing.T) {
+	t.Parallel()
+	database := newDatabase(t)
+	logger, address := slog.New(slog.DiscardHandler), database.Address(owner, database.Name())
+	for name, test := range map[string]struct {
+		files fs.FS
+		fault string
+	}{
+		"wrong statement": {expect.Must(fs.Sub(broken, "broken")), "migrate: "},
+		"no file":         {embed.FS{}, "read the migrations: "},
+	} {
+		if err := postgres.Migrate(t.Context(), logger, address, test.files); err == nil || !strings.Contains(err.Error(), test.fault) {
+			t.Errorf("%s: got the error %v, want %q", name, err, test.fault)
+		}
+	}
+	expect.NoError(t, database.Run(t.Context(), owner, noHalf))
+	expect.NoError(t, postgres.Migrate(t.Context(), logger, address, files()))
 }

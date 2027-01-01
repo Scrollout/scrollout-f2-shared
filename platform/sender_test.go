@@ -26,3 +26,11 @@ func TestAHeaderDoesNotChangeTheAddressOfTheConnection(t *testing.T) {
 		t.Errorf("log = %s", out.String())
 	}
 }
+
+// The address of a Unix socket has no port. It must stay in the log as it is.
+func TestTheHostOfAnAddress(t *testing.T) {
+	t.Parallel()
+	for address, want := range map[string]string{"192.0.2.1:25": "192.0.2.1", "[2001:db8::1]:25": "2001:db8::1", "192.0.2.1": "192.0.2.1", "@": "@"} {
+		expect.Equal(t, "host of "+address, HostOf(address), want)
+	}
+}
