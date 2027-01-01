@@ -53,12 +53,3 @@ cat "${tests}"
 
 step "fuzz test of the trace header"
 go test -run '^$' -fuzz '^FuzzParseParent$' -fuzztime 5s ./platform
-
-step "fuzz tests of crapscore: the rows of a recorder, and the reader of each language"
-cd checks
-for target in paths/FuzzRead source/FuzzGo source/FuzzPython source/FuzzTypeScript source/FuzzJavaScript source/FuzzLua source/FuzzShell \
-  source/FuzzSQL source/FuzzMake source/FuzzDocker source/FuzzYAML; do
-  # Without a limit, the search for a smaller input can take all the time.
-  go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 5s -fuzzminimizetime 1x "./crapscore/${target%/*}"
-done
-cd ..

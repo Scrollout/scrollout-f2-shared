@@ -1,6 +1,0 @@
-files:
-  - { pattern: "**/*.ts", kind: typescript }
-  - { pattern: "crap.yaml", kind: none, reason: "Settings of the check" }
-  - { pattern: "expected.tsv", kind: none, reason: "Expected report" }
-groups:
-  - { name: examples, counts: true }

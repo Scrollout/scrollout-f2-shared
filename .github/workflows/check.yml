@@ -50,17 +50,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: tools/check-summary.sh "${RUNNER_TEMP:?}/check.log" >>"${GITHUB_STEP_SUMMARY:?}"
 
-      # The summary page shows only the modules above the limit and the deviations. If a test group failed, no report exists.
-      - name: Keep the report with the CRAP score of each module as a file of the run
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crap-score-of-each-module
-          path: .cache/crap/report.tsv
-          # Without this setting, the action leaves out each path with a folder whose name starts with a dot.
-          include-hidden-files: true
-          if-no-files-found: warn
-
   mutation-check:
     name: Change each condition and run the tests
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}

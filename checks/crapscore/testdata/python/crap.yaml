@@ -1,6 +1,0 @@
-files:
-  - { pattern: "**/*.py", kind: python }
-  - { pattern: "crap.yaml", kind: none, reason: "Settings of the check" }
-  - { pattern: "expected.tsv", kind: none, reason: "Expected result" }
-groups:
-  - { name: examples, counts: true }
