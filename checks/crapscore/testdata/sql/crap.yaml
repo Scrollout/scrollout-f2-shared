@@ -1,4 +1,0 @@
-files:
-  - { pattern: "**/*.sql", kind: sql }
-  - { pattern: "**/crap.yaml", kind: none, reason: "Settings of the check" }
-  - { pattern: "**/*.tsv", kind: none, reason: "Expected results" }

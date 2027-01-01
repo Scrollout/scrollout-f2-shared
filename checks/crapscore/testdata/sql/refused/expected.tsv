@@ -1,5 +1,0 @@
-assert.sql	4	ASSERT has no rule
-assert_in_function.sql	6	ASSERT has no rule
-block_syntax_fault.sql	2	syntax fault
-expression_syntax_fault.sql	2	syntax fault
-query_syntax_fault.sql	2	syntax fault

@@ -1,7 +1,0 @@
-files:
-  - { pattern: "**/*.sh", kind: shell }
-  - { pattern: "**/Makefile", kind: make }
-  - { pattern: "**/Dockerfile", kind: docker }
-  - { pattern: "**/jobs.yaml", kind: yaml }
-  - { pattern: "**/crap.yaml", kind: none, reason: "Settings of the check" }
-  - { pattern: "**/*.tsv", kind: none, reason: "Expected results" }
