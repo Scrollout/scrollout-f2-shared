@@ -30,6 +30,8 @@ The machine needs only Docker and `make`.
 make check
 ```
 
+It also shows the share of the statements that the tests run. `go tool cover` reads the details from `.cache/go/coverage/`.
+
 ## Release
 
 - Use [semantic versioning](https://semver.org).

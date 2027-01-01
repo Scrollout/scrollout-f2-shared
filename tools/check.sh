@@ -8,8 +8,9 @@ step "checks: go.mod, golangci-lint, tests, build, ignored values, assertions an
 cd checks
 go mod tidy -diff
 golangci-lint run ./...
-go test ./...
-mkdir -p /cache/bin
+mkdir -p /cache/bin /cache/coverage
+go test -coverpkg=./... -coverprofile=/cache/coverage/checks.out ./...
+checks_table=$(go tool cover -func=/cache/coverage/checks.out)
 go build -o /cache/bin/ tool
 go vet -vettool=/cache/bin/ignoredvalues ./...
 /cache/bin/assertions ../tools/limits.tsv .
@@ -30,7 +31,7 @@ go mod tidy -diff
 
 # The tests run at the same time as the other checks. Their output comes at the end.
 tests=$(mktemp)
-go test -race -count=1 ./... >"${tests}" 2>&1 &
+go test -race -count=1 -coverpkg=./... -coverprofile=/cache/coverage/shared.out ./... >"${tests}" 2>&1 &
 run=$!
 
 step "golangci-lint"
@@ -50,6 +51,10 @@ result=0
 wait "${run}" || result=$?
 cat "${tests}"
 ((result == 0)) || exit "${result}"
+
+# The share of the statements that the tests run. No limit: the mutation check says if the tests also see a fault.
+table=$(go tool cover -func=/cache/coverage/shared.out)
+step "coverage: ${table##*[[:space:]]} of the statements, and ${checks_table##*[[:space:]]} in the module checks"
 
 step "fuzz test of the trace header"
 go test -run '^$' -fuzz '^FuzzParseParent$' -fuzztime 5s ./platform
